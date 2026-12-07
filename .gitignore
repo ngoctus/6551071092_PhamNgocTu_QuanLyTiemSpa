@@ -1,3 +1,10 @@
+# Visual Studio / .NET / Avalonia
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
 # Build results
 [Dd]ebug/
 [Dd]ebugPublic/
@@ -14,24 +21,13 @@ bld/
 [Ll]og/
 [Ll]ogs/
 
-# Visual Studio / Rider / VS Code
-.vs/
-.vscode/
-.idea/
-*.user
-*.suo
-*.userosscache
-*.sln.docstates
-*.DotSettings.user
-
-# .NET Core / NuGet
-project.lock.json
-project.fragment.lock.json
-artifacts/
+# NuGet / Packages
 *.nupkg
 *.snupkg
+packages/
 
-# OS generated files
-.DS_Store
+# Rider / VS Code / OS
+.idea/
+.vscode/
 Thumbs.db
-desktop.ini
+.DS_Store
