@@ -1,0 +1,219 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="QuanLyTiemSpa.Views.LoyaltyView">
+    <ScrollViewer Padding="24,20,24,24">
+        <StackPanel Spacing="18">
+            <!-- 4 KPI Cards -->
+            <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="14">
+                <Border Grid.Column="0" Classes="card" Padding="16,14">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="TỔNG KHÁCH HÀNG" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                        <TextBlock Text="324 hội viên" FontFamily="Georgia, Times New Roman, serif" FontSize="22" FontWeight="Bold" />
+                        <TextBlock Text="+18 khách mới trong tháng" FontSize="11" Foreground="#8C6D46" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Classes="card" Padding="16,14">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="KHÁCH HẠNG VÀNG / VIP" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                        <TextBlock Text="64 hội viên" FontFamily="Georgia, Times New Roman, serif" FontSize="22" FontWeight="Bold" />
+                        <TextBlock Text="Chiếm 19,7% tổng khách hàng" FontSize="11" Foreground="#8C6D46" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Classes="card" Padding="16,14">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="ĐIỂM ĐANG LƯU HÀNH" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                        <TextBlock Text="48.200 điểm" FontFamily="Georgia, Times New Roman, serif" FontSize="22" FontWeight="Bold" />
+                        <TextBlock Text="Quy đổi: 500 điểm = 100.000 ₫" FontSize="11" Foreground="#8C6D46" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="3" Classes="card" Padding="16,14">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="ƯU ĐÃI ĐÃ ĐỔI THÁNG" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                        <TextBlock Text="37 lượt" FontFamily="Georgia, Times New Roman, serif" FontSize="22" FontWeight="Bold" />
+                        <TextBlock Text="Tổng giá trị giảm 4.200.000 ₫" FontSize="11" Foreground="#8C6D46" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- 2-Column Workspace -->
+            <Grid ColumnDefinitions="1.45*,*" ColumnSpacing="16">
+                <!-- Left Panel: Danh sách hội viên -->
+                <Border Grid.Column="0" Classes="card" Padding="20">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="Danh sách hội viên &amp; Điểm tích lũy"
+                                       FontFamily="Georgia, Times New Roman, serif"
+                                       FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                                <Border Background="#1F1D1B" CornerRadius="14" Padding="12,5">
+                                    <TextBlock Text="Tất cả (324)" FontSize="11" FontWeight="SemiBold" Foreground="#FAF7F2" />
+                                </Border>
+                                <Border Background="#F7F3EC" BorderBrush="#E6DFD5" BorderThickness="1" CornerRadius="14" Padding="12,5">
+                                    <TextBlock Text="Kim Cương (14)" FontSize="11" Foreground="#6B655E" />
+                                </Border>
+                                <Border Background="#F7F3EC" BorderBrush="#E6DFD5" BorderThickness="1" CornerRadius="14" Padding="12,5">
+                                    <TextBlock Text="Vàng (50)" FontSize="11" Foreground="#6B655E" />
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Classes="elevated" Padding="12,9">
+                            <Grid ColumnDefinitions="1.3*,1.1*,94,96,104">
+                                <TextBlock Grid.Column="0" Text="KHÁCH HÀNG" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
+                                <TextBlock Grid.Column="1" Text="SỐ ĐIỆN THOẠI" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
+                                <TextBlock Grid.Column="2" Text="HẠNG" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
+                                <TextBlock Grid.Column="3" Text="ĐIỂM HIỆN TẠI" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
+                                <TextBlock Grid.Column="4" Text="TỔNG CHI TIÊU" FontSize="10" FontWeight="Bold" Foreground="#9A9288" HorizontalAlignment="Right" />
+                            </Grid>
+                        </Border>
+
+                        <StackPanel Spacing="6">
+                            <!-- Selected Member -->
+                            <Border Background="#F4ECE0" BorderBrush="#B08D57" BorderThickness="3,1,1,1" CornerRadius="10" Padding="10,12">
+                                <Grid ColumnDefinitions="1.3*,1.1*,94,96,104">
+                                    <TextBlock Grid.Column="0" Text="Nguyễn Minh Anh" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="0903 456 789" FontSize="12" Foreground="#6B655E" VerticalAlignment="Center" />
+                                    <Border Grid.Column="2" Background="#F5EBD9" CornerRadius="10" Padding="8,3" HorizontalAlignment="Left">
+                                        <TextBlock Text="Hạng Vàng" FontSize="10" FontWeight="SemiBold" Foreground="#8C6239" />
+                                    </Border>
+                                    <TextBlock Grid.Column="3" Text="1.250 điểm" FontSize="12" FontWeight="Bold" Foreground="#8C6D46" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="4" Text="14.800.000 ₫" FontSize="12" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+
+                            <Border Padding="12,12" BorderBrush="#E6DFD5" BorderThickness="0,0,0,1">
+                                <Grid ColumnDefinitions="1.3*,1.1*,94,96,104">
+                                    <TextBlock Grid.Column="0" Text="Trần Thảo My" FontSize="12" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="0918 223 411" FontSize="12" Foreground="#6B655E" VerticalAlignment="Center" />
+                                    <Border Grid.Column="2" Background="#1F1D1B" CornerRadius="10" Padding="8,3" HorizontalAlignment="Left">
+                                        <TextBlock Text="Kim Cương" FontSize="10" FontWeight="SemiBold" Foreground="#B08D57" />
+                                    </Border>
+                                    <TextBlock Grid.Column="3" Text="2.840 điểm" FontSize="12" FontWeight="SemiBold" Foreground="#8C6D46" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="4" Text="29.500.000 ₫" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+
+                            <Border Padding="12,12" BorderBrush="#E6DFD5" BorderThickness="0,0,0,1">
+                                <Grid ColumnDefinitions="1.3*,1.1*,94,96,104">
+                                    <TextBlock Grid.Column="0" Text="Phạm Quỳnh Chi" FontSize="12" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="0937 889 102" FontSize="12" Foreground="#6B655E" VerticalAlignment="Center" />
+                                    <Border Grid.Column="2" Background="#F5EBD9" CornerRadius="10" Padding="8,3" HorizontalAlignment="Left">
+                                        <TextBlock Text="Hạng Vàng" FontSize="10" FontWeight="SemiBold" Foreground="#8C6239" />
+                                    </Border>
+                                    <TextBlock Grid.Column="3" Text="920 điểm" FontSize="12" FontWeight="SemiBold" Foreground="#8C6D46" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="4" Text="11.200.000 ₫" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+
+                            <Border Padding="12,12" BorderBrush="#E6DFD5" BorderThickness="0,0,0,1">
+                                <Grid ColumnDefinitions="1.3*,1.1*,94,96,104">
+                                    <TextBlock Grid.Column="0" Text="Đỗ Lan Phương" FontSize="12" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="0909 112 678" FontSize="12" Foreground="#6B655E" VerticalAlignment="Center" />
+                                    <Border Grid.Column="2" Background="#F7F3EC" CornerRadius="10" Padding="8,3" HorizontalAlignment="Left">
+                                        <TextBlock Text="Hạng Bạc" FontSize="10" FontWeight="SemiBold" Foreground="#6B655E" />
+                                    </Border>
+                                    <TextBlock Grid.Column="3" Text="410 điểm" FontSize="12" FontWeight="SemiBold" Foreground="#8C6D46" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="4" Text="5.400.000 ₫" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+
+                            <Border Padding="12,12">
+                                <Grid ColumnDefinitions="1.3*,1.1*,94,96,104">
+                                    <TextBlock Grid.Column="0" Text="Lê Hoàng Nam" FontSize="12" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="0982 554 321" FontSize="12" Foreground="#6B655E" VerticalAlignment="Center" />
+                                    <Border Grid.Column="2" Background="#F7F3EC" CornerRadius="10" Padding="8,3" HorizontalAlignment="Left">
+                                        <TextBlock Text="Hạng Bạc" FontSize="10" FontWeight="SemiBold" Foreground="#6B655E" />
+                                    </Border>
+                                    <TextBlock Grid.Column="3" Text="320 điểm" FontSize="12" FontWeight="SemiBold" Foreground="#8C6D46" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="4" Text="4.150.000 ₫" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Right Panel: Hồ sơ hội viên & Đổi ưu đãi -->
+                <Border Grid.Column="1" Classes="card" Padding="20">
+                    <StackPanel Spacing="14">
+                        <TextBlock Text="Hồ sơ hội viên &amp; Ưu đãi"
+                                   FontFamily="Georgia, Times New Roman, serif"
+                                   FontSize="18" FontWeight="Bold" />
+
+                        <!-- Aura Privé Card -->
+                        <Border Background="#1F1D1B" CornerRadius="14" Padding="18">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="AURA PRIVÉ · HẠNG VÀNG" FontSize="10" FontWeight="Bold" Foreground="#B08D57" />
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="Nguyễn Minh Anh" FontFamily="Georgia, Times New Roman, serif" FontSize="20" FontWeight="Bold" Foreground="#FAF7F2" />
+                                    <TextBlock Text="SĐT: 0903 456 789" FontSize="12" Foreground="#9A9288" />
+                                </StackPanel>
+                                <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                                    <TextBlock Text="1.250 điểm" FontFamily="Georgia, Times New Roman, serif" FontSize="19" FontWeight="Bold" Foreground="#B08D57" />
+                                    <TextBlock Grid.Column="1" Text="Tổng chi: 14.800.000 ₫" FontSize="12" Foreground="#FAF7F2" VerticalAlignment="Center" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="ĐỔI ƯU ĐÃI NHANH" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
+
+                        <Border Classes="elevated" Padding="12">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="Voucher giảm trực tiếp 100.000 ₫" FontSize="12" FontWeight="SemiBold" />
+                                    <TextBlock Text="Yêu cầu: 500 điểm tích lũy" FontSize="11" Foreground="#6B655E" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="primary" Content="Đổi ngay" Padding="12,6" FontSize="11" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+
+                        <Border Classes="elevated" Padding="12">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="Tặng 01 lượt Gội đầu dưỡng sinh" FontSize="12" FontWeight="SemiBold" />
+                                    <TextBlock Text="Yêu cầu: 1.000 điểm tích lũy" FontSize="11" Foreground="#6B655E" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="primary" Content="Đổi ngay" Padding="12,6" FontSize="11" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+
+                        <TextBlock Text="LỊCH SỬ TÍCH &amp; ĐỔI ĐIỂM" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
+
+                        <StackPanel Spacing="6">
+                            <Border Padding="4,8" BorderBrush="#E6DFD5" BorderThickness="0,0,0,1">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel>
+                                        <TextBlock Text="Thanh toán hóa đơn #LH-104" FontSize="12" FontWeight="SemiBold" />
+                                        <TextBlock Text="07/12/2026" FontSize="11" Foreground="#9A9288" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="+110 điểm" FontSize="12" FontWeight="Bold" Foreground="#2E6F40" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+
+                            <Border Padding="4,8" BorderBrush="#E6DFD5" BorderThickness="0,0,0,1">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel>
+                                        <TextBlock Text="Đổi voucher giảm 100.000 ₫" FontSize="12" FontWeight="SemiBold" />
+                                        <TextBlock Text="07/12/2026" FontSize="11" Foreground="#9A9288" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="-500 điểm" FontSize="12" FontWeight="Bold" Foreground="#B9382C" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+
+                            <Border Padding="4,8">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel>
+                                        <TextBlock Text="Chăm sóc da mặt chuyên sâu" FontSize="12" FontWeight="SemiBold" />
+                                        <TextBlock Text="24/11/2026" FontSize="11" Foreground="#9A9288" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="+85 điểm" FontSize="12" FontWeight="Bold" Foreground="#2E6F40" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+
+                        <Button Classes="secondary" Content="Chỉnh sửa thông tin hội viên" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

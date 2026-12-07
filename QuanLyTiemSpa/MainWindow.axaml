@@ -2,8 +2,103 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        mc:Ignorable="d" d:DesignWidth="1360" d:DesignHeight="840"
+        Width="1360" Height="840"
+        MinWidth="1120" MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        Background="#FAF7F2"
         x:Class="QuanLyTiemSpa.MainWindow"
-        Title="QuanLyTiemSpa">
-    Welcome to Avalonia!
+        Title="Aura Spa — Quản lý Tiệm Tóc &amp; Spa">
+
+    <Grid ColumnDefinitions="248,*">
+        <!-- Unified Left Sidebar -->
+        <Border Grid.Column="0" Background="#F3EDE4" BorderBrush="#E6DFD5" BorderThickness="0,0,1,0" Padding="16,22">
+            <Grid RowDefinitions="Auto,*,Auto">
+                <!-- Brand Header -->
+                <StackPanel Grid.Row="0" Spacing="16">
+                    <StackPanel Orientation="Horizontal" Spacing="12" Margin="6,0">
+                        <Border Width="42" Height="42" CornerRadius="10" Background="#1F1D1B">
+                            <TextBlock Text="A"
+                                       FontFamily="Georgia, Times New Roman, serif"
+                                       FontSize="22" FontWeight="Bold" Foreground="#B08D57"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="AURA SPA"
+                                       FontFamily="Georgia, Times New Roman, serif"
+                                       FontSize="19" FontWeight="Bold" Foreground="#1F1D1B" />
+                            <TextBlock Text="ATELIER &amp; WELLNESS"
+                                       FontSize="9" FontWeight="Bold" Foreground="#8C6D46" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Border Height="1" Background="#E6DFD5" />
+
+                    <TextBlock Text="QUẢN LÝ CHÍNH" FontSize="10" FontWeight="Bold" Foreground="#9A9288" Margin="8,2,0,0" />
+
+                    <!-- Navigation Buttons -->
+                    <StackPanel Spacing="6">
+                        <Button x:Name="BtnNavAppointments"
+                                Classes="navActive"
+                                Content="Lịch hẹn &amp; Thanh toán"
+                                Click="OnNavAppointmentsClick" />
+                        <Button x:Name="BtnNavServicesStaff"
+                                Classes="nav"
+                                Content="Dịch vụ &amp; Nhân viên"
+                                Click="OnNavServicesStaffClick" />
+                        <Button x:Name="BtnNavLoyalty"
+                                Classes="nav"
+                                Content="Khách hàng thân thiết"
+                                Click="OnNavLoyaltyClick" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Bottom Info Card -->
+                <Border Grid.Row="2" Classes="card" Padding="14">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Ca làm việc hôm nay" FontSize="11" FontWeight="SemiBold" Foreground="#9A9288" />
+                        <TextBlock Text="08:30 – 20:30" FontFamily="Georgia, Times New Roman, serif" FontSize="16" FontWeight="Bold" Foreground="#1F1D1B" />
+                        <TextBlock Text="Quầy lễ tân · Chế độ tại tiệm" FontSize="11" Foreground="#6B655E" />
+                        <Border Background="#EAF4EC" CornerRadius="12" Padding="10,4" Margin="0,6,0,0" HorizontalAlignment="Left">
+                            <TextBlock Text="● Đang mở cửa" FontSize="10" FontWeight="SemiBold" Foreground="#2E6F40" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Main Right Area -->
+        <Grid Grid.Column="1" RowDefinitions="76,*">
+            <!-- Unified Top Header -->
+            <Border Grid.Row="0" Background="#FAF7F2" BorderBrush="#E6DFD5" BorderThickness="0,0,0,1" Padding="24,0">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock x:Name="TxtPageTitle"
+                                   Text="Lịch hẹn &amp; Thanh toán"
+                                   FontFamily="Georgia, Times New Roman, serif"
+                                   FontSize="22" FontWeight="Bold" Foreground="#1F1D1B" />
+                        <TextBlock x:Name="TxtPageSubtitle"
+                                   Text="Điều phối lịch hẹn, chỉ định kỹ thuật viên và tính điểm – hoa hồng"
+                                   FontSize="12" Foreground="#6B655E" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <TextBox x:Name="TxtSearch"
+                                 Classes="input"
+                                 Width="250"
+                                 PlaceholderText="Tìm tên khách, SĐT, mã lịch..." />
+                        <Border Background="#F3EDE4" BorderBrush="#E6DFD5" BorderThickness="1" CornerRadius="10" Padding="14,9" VerticalAlignment="Center">
+                            <TextBlock Text="Hôm nay · 07/12/2026" FontSize="12" FontWeight="SemiBold" Foreground="#1F1D1B" />
+                        </Border>
+                        <Button x:Name="BtnPrimaryAction"
+                                Classes="primary"
+                                Content="+ Tạo lịch hẹn" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Active Screen Content -->
+            <ContentControl x:Name="MainContent" Grid.Row="1" />
+        </Grid>
+    </Grid>
 </Window>
