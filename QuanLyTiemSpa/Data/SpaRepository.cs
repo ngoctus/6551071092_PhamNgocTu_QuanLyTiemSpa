@@ -48,7 +48,7 @@ public class SpaRepository
         return PasswordHasher.Verify(password, user.PasswordHash) ? user : null;
     }
 
-    public List<UserAccount> GetUsers()
+    public List<UserAccount> GetUsers(UserAccount? actor = null)
     {
         using var conn = OpenConnection();
         using var cmd = conn.CreateCommand();
@@ -63,13 +63,28 @@ public class SpaRepository
         {
             list.Add(ReadUser(reader));
         }
+
+        if (actor?.Role == UserRole.Manager)
+        {
+            return list.Where(u => u.Role is UserRole.Receptionist or UserRole.Technician).ToList();
+        }
+
         return list;
     }
 
-    public (bool Success, string Message) SaveUser(UserAccount user, string? plainPassword = null)
+    public (bool Success, string Message) SaveUser(UserAccount user, string? plainPassword = null, UserAccount? actor = null)
     {
         if (string.IsNullOrWhiteSpace(user.Username) || string.IsNullOrWhiteSpace(user.FullName))
             return (false, "Tên đăng nhập và họ tên không được để trống.");
+
+        if (actor != null)
+        {
+            if (actor.Role is UserRole.Receptionist or UserRole.Technician)
+                return (false, "Bạn không có quyền quản lý tài khoản.");
+
+            if (actor.Role == UserRole.Manager && user.Role is UserRole.Admin or UserRole.Manager)
+                return (false, "Quản lý tiệm chỉ được tạo hoặc chỉnh sửa tài khoản Lễ tân và Kỹ thuật viên.");
+        }
 
         using var conn = OpenConnection();
         try
@@ -96,6 +111,15 @@ public class SpaRepository
             }
             else
             {
+                if (actor?.Role == UserRole.Manager)
+                {
+                    using var roleCheckCmd = conn.CreateCommand();
+                    roleCheckCmd.CommandText = "SELECT Role FROM Users WHERE Id = @id;";
+                    roleCheckCmd.Parameters.AddWithValue("@id", user.Id);
+                    var existingRoleObj = roleCheckCmd.ExecuteScalar();
+                    if (existingRoleObj != null && (UserRole)Convert.ToInt32(existingRoleObj) is UserRole.Admin or UserRole.Manager)
+                        return (false, "Quản lý tiệm không được phép chỉnh sửa tài khoản Admin hoặc Quản lý khác.");
+                }
                 using var cmd = conn.CreateCommand();
                 var updatePass = !string.IsNullOrWhiteSpace(plainPassword);
                 cmd.CommandText = updatePass

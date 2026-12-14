@@ -1,0 +1,158 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Width="880" Height="560"
+        CanResize="False"
+        WindowStartupLocation="CenterScreen"
+        Background="#FAF7F2"
+        x:Class="QuanLyTiemSpa.Views.LoginWindow"
+        Title="Aura Spa — Đăng nhập hệ thống">
+
+    <Grid ColumnDefinitions="340,*">
+        <!-- Left Editorial Brand Panel -->
+        <Border Grid.Column="0" Background="#1F1D1B" Padding="32,36">
+            <Grid RowDefinitions="Auto,*,Auto">
+                <!-- Brand Monogram -->
+                <StackPanel Grid.Row="0" Spacing="18">
+                    <StackPanel Orientation="Horizontal" Spacing="14">
+                        <Border Width="48" Height="48" CornerRadius="12"
+                                Background="#2A2724" BorderBrush="#B08D57" BorderThickness="1">
+                            <TextBlock Text="A"
+                                       FontFamily="Georgia, Times New Roman, serif"
+                                       FontSize="24" FontWeight="Bold" Foreground="#B08D57"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                            <TextBlock Text="AURA SPA"
+                                       FontFamily="Georgia, Times New Roman, serif"
+                                       FontSize="22" FontWeight="Bold" Foreground="#FAF7F2" />
+                            <TextBlock Text="ATELIER &amp; WELLNESS"
+                                       FontSize="10" FontWeight="Bold" Foreground="#B08D57" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Border Height="1" Background="#34302C" />
+                </StackPanel>
+
+                <!-- Editorial Copy -->
+                <StackPanel Grid.Row="1" VerticalAlignment="Center" Spacing="12">
+                    <TextBlock Text="THE EDITORIAL SANCTUARY"
+                               FontSize="10" FontWeight="Bold" Foreground="#B08D57" />
+                    <TextBlock Text="Vận hành tinh tế cho tiệm tóc &amp; spa"
+                               TextWrapping="Wrap"
+                               FontFamily="Georgia, Times New Roman, serif"
+                               FontSize="24" FontWeight="Bold" Foreground="#FAF7F2" />
+                    <TextBlock Text="Đăng nhập theo vai trò nội bộ để điều phối lịch hẹn, tính hoa hồng kỹ thuật viên và quản lý hội viên Aura Privé."
+                               TextWrapping="Wrap"
+                               FontSize="13" LineHeight="20" Foreground="#C4BCB2" />
+                </StackPanel>
+
+                <!-- Quick Demo Account Switcher -->
+                <StackPanel Grid.Row="2" Spacing="8">
+                    <TextBlock Text="ĐIỀN NHANH TÀI KHOẢN MẪU (MK: 123456)"
+                               FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
+                    <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="6">
+                        <Button Grid.Column="0"
+                                Background="#2C2926" Foreground="#FAF7F2"
+                                BorderBrush="#46403A" BorderThickness="1"
+                                CornerRadius="8" Padding="6,7"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                FontSize="11" FontWeight="SemiBold"
+                                Content="Admin"
+                                Click="OnFillAdminClick" />
+                        <Button Grid.Column="1"
+                                Background="#2C2926" Foreground="#FAF7F2"
+                                BorderBrush="#46403A" BorderThickness="1"
+                                CornerRadius="8" Padding="6,7"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                FontSize="11" FontWeight="SemiBold"
+                                Content="Quản lý"
+                                Click="OnFillManagerClick" />
+                        <Button Grid.Column="2"
+                                Background="#2C2926" Foreground="#FAF7F2"
+                                BorderBrush="#46403A" BorderThickness="1"
+                                CornerRadius="8" Padding="6,7"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                FontSize="11" FontWeight="SemiBold"
+                                Content="Lễ tân"
+                                Click="OnFillReceptionistClick" />
+                        <Button Grid.Column="3"
+                                Background="#2C2926" Foreground="#FAF7F2"
+                                BorderBrush="#46403A" BorderThickness="1"
+                                CornerRadius="8" Padding="6,7"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                FontSize="11" FontWeight="SemiBold"
+                                Content="KTV"
+                                Click="OnFillTechnicianClick" />
+                    </Grid>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Right Login Form -->
+        <Border Grid.Column="1" Padding="44,40">
+            <StackPanel VerticalAlignment="Center" Spacing="20">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Đăng nhập hệ thống"
+                               FontFamily="Georgia, Times New Roman, serif"
+                               FontSize="26" FontWeight="Bold" Foreground="#1F1D1B" />
+                    <TextBlock Text="Nhập thông tin tài khoản nội bộ để bắt đầu ca làm việc"
+                               FontSize="13" Foreground="#6B655E" />
+                </StackPanel>
+
+                <Border Classes="card" Padding="24">
+                    <StackPanel Spacing="16">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="TÊN ĐĂNG NHẬP" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
+                            <TextBox x:Name="TxtUsername"
+                                     Classes="input"
+                                     PlaceholderText="Ví dụ: admin, quanly, letan..."
+                                     KeyDown="OnInputKeyDown" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="MẬT KHẨU" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
+                            <TextBox x:Name="TxtPassword"
+                                     Classes="input"
+                                     PasswordChar="•"
+                                     PlaceholderText="Nhập mật khẩu..."
+                                     KeyDown="OnInputKeyDown" />
+                        </StackPanel>
+
+                        <Border x:Name="ErrorBanner"
+                                IsVisible="False"
+                                Background="#FBECEB"
+                                BorderBrush="#E5B7B2"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="12,9">
+                            <TextBlock x:Name="TxtError"
+                                       FontSize="12" FontWeight="SemiBold"
+                                       Foreground="#B9382C"
+                                       TextWrapping="Wrap" />
+                        </Border>
+
+                        <Button x:Name="BtnLogin"
+                                Classes="primary"
+                                Content="Đăng nhập vào hệ thống"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center"
+                                Padding="16,12"
+                                Click="OnLoginClick" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="elevated" Padding="14,11">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="Lưu trữ cục bộ: SQLite (Data/auraspa.db)"
+                                   FontSize="11" Foreground="#6B655E" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="4 vai trò: Admin · Quản lý · Lễ tân · KTV"
+                                   FontSize="11" FontWeight="SemiBold" Foreground="#8C6D46" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

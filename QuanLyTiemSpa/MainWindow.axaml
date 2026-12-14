@@ -50,18 +50,34 @@
                                 Classes="nav"
                                 Content="Khách hàng thân thiết"
                                 Click="OnNavLoyaltyClick" />
+                        <Button x:Name="BtnNavAdminUsers"
+                                Classes="nav"
+                                Content="Quản trị tài khoản"
+                                IsVisible="False"
+                                Click="OnNavAdminUsersClick" />
                     </StackPanel>
                 </StackPanel>
 
                 <!-- Bottom Info Card -->
                 <Border Grid.Row="2" Classes="card" Padding="14">
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="Ca làm việc hôm nay" FontSize="11" FontWeight="SemiBold" Foreground="#9A9288" />
-                        <TextBlock Text="08:30 – 20:30" FontFamily="Georgia, Times New Roman, serif" FontSize="16" FontWeight="Bold" Foreground="#1F1D1B" />
-                        <TextBlock Text="Quầy lễ tân · Chế độ tại tiệm" FontSize="11" Foreground="#6B655E" />
-                        <Border Background="#EAF4EC" CornerRadius="12" Padding="10,4" Margin="0,6,0,0" HorizontalAlignment="Left">
-                            <TextBlock Text="● Đang mở cửa" FontSize="10" FontWeight="SemiBold" Foreground="#2E6F40" />
-                        </Border>
+                    <StackPanel Spacing="8">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="PHIÊN ĐĂNG NHẬP" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
+                            <TextBlock x:Name="TxtCurrentUserName"
+                                       Text="Lễ tân Quầy 01"
+                                       FontFamily="Georgia, Times New Roman, serif"
+                                       FontSize="15" FontWeight="Bold" Foreground="#1F1D1B" />
+                            <Border x:Name="RoleBadge" Background="#EAF4EC" CornerRadius="10" Padding="8,3" Margin="0,3,0,0" HorizontalAlignment="Left">
+                                <TextBlock x:Name="TxtCurrentUserRole" Text="Nhân viên / Lễ tân" FontSize="10" FontWeight="SemiBold" Foreground="#2E6F40" />
+                            </Border>
+                        </StackPanel>
+                        <Button Classes="secondary"
+                                Content="Đăng xuất"
+                                Padding="10,7"
+                                FontSize="12"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center"
+                                Click="OnLogoutClick" />
                     </StackPanel>
                 </Border>
             </Grid>
@@ -86,13 +102,15 @@
                         <TextBox x:Name="TxtSearch"
                                  Classes="input"
                                  Width="250"
-                                 PlaceholderText="Tìm tên khách, SĐT, mã lịch..." />
+                                 PlaceholderText="Tìm tên khách, SĐT, mã lịch..."
+                                 TextChanged="OnSearchTextChanged" />
                         <Border Background="#F3EDE4" BorderBrush="#E6DFD5" BorderThickness="1" CornerRadius="10" Padding="14,9" VerticalAlignment="Center">
-                            <TextBlock Text="Hôm nay · 07/12/2026" FontSize="12" FontWeight="SemiBold" Foreground="#1F1D1B" />
+                            <TextBlock x:Name="TxtTodayDate" Text="Hôm nay · 07/12/2026" FontSize="12" FontWeight="SemiBold" Foreground="#1F1D1B" />
                         </Border>
                         <Button x:Name="BtnPrimaryAction"
                                 Classes="primary"
-                                Content="+ Tạo lịch hẹn" />
+                                Content="+ Tạo lịch hẹn"
+                                Click="OnPrimaryActionClick" />
                     </StackPanel>
                 </Grid>
             </Border>

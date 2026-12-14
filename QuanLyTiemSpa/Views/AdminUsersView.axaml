@@ -1,0 +1,129 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="QuanLyTiemSpa.Views.AdminUsersView">
+    <ScrollViewer Padding="24,20,24,24">
+        <StackPanel Spacing="18">
+            <!-- 4 KPI Cards -->
+            <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="14">
+                <Border Grid.Column="0" Classes="card" Padding="16,14">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="TỔNG TÀI KHOẢN" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                        <TextBlock x:Name="TxtTotalUsers" Text="0 tài khoản" FontFamily="Georgia, Times New Roman, serif" FontSize="22" FontWeight="Bold" Foreground="#1F1D1B" />
+                        <TextBlock x:Name="TxtActiveUsersSub" Text="Đang hoạt động" FontSize="11" Foreground="#8C6D46" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Classes="card" Padding="16,14">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="QUẢN TRỊ &amp; QUẢN LÝ" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                        <TextBlock x:Name="TxtAdminManagerCount" Text="0 tài khoản" FontFamily="Georgia, Times New Roman, serif" FontSize="22" FontWeight="Bold" Foreground="#1F1D1B" />
+                        <TextBlock Text="Quản trị IT &amp; Quản lý tiệm" FontSize="11" Foreground="#8C6D46" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Classes="card" Padding="16,14">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="LỄ TÂN / THU NGÂN" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                        <TextBlock x:Name="TxtReceptionistCount" Text="0 tài khoản" FontFamily="Georgia, Times New Roman, serif" FontSize="22" FontWeight="Bold" Foreground="#1F1D1B" />
+                        <TextBlock Text="Tiếp đón, đặt lịch &amp; thanh toán" FontSize="11" Foreground="#8C6D46" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="3" Classes="card" Padding="16,14">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="KỸ THUẬT VIÊN" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                        <TextBlock x:Name="TxtTechnicianCount" Text="0 tài khoản" FontFamily="Georgia, Times New Roman, serif" FontSize="22" FontWeight="Bold" Foreground="#1F1D1B" />
+                        <TextBlock Text="Nhân viên làm dịch vụ &amp; hoa hồng" FontSize="11" Foreground="#8C6D46" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- 2-Column Workspace -->
+            <Grid ColumnDefinitions="1.45*,*" ColumnSpacing="16">
+                <!-- Left Panel: Danh sách tài khoản -->
+                <Border Grid.Column="0" Classes="card" Padding="20">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="Danh sách tài khoản nội bộ"
+                                       FontFamily="Georgia, Times New Roman, serif"
+                                       FontSize="18" FontWeight="Bold" Foreground="#1F1D1B"
+                                       VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Classes="secondary" Content="+ Tạo tài khoản mới" Padding="12,6" FontSize="12" Click="OnNewUserClick" />
+                        </Grid>
+
+                        <!-- Table Header -->
+                        <Border Classes="elevated" Padding="12,9">
+                            <Grid ColumnDefinitions="1.1*,1.4*,1.1*,106">
+                                <TextBlock Grid.Column="0" Text="TÊN ĐĂNG NHẬP" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
+                                <TextBlock Grid.Column="1" Text="HỌ VÀ TÊN" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
+                                <TextBlock Grid.Column="2" Text="VAI TRÒ" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
+                                <TextBlock Grid.Column="3" Text="TRẠNG THÁI" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Dynamic Rows -->
+                        <StackPanel x:Name="UsersListPanel" Spacing="6" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Right Panel: Form quản lý tài khoản & Hệ thống -->
+                <Border Grid.Column="1" Classes="card" Padding="20">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock x:Name="TxtFormTitle"
+                                       Text="Thêm tài khoản mới"
+                                       FontFamily="Georgia, Times New Roman, serif"
+                                       FontSize="18" FontWeight="Bold" Foreground="#1F1D1B"
+                                       VerticalAlignment="Center" />
+                            <Border Grid.Column="1" Background="#F7F3EC" CornerRadius="12" Padding="10,4">
+                                <TextBlock x:Name="TxtSelectedModeBadge" Text="TẠO MỚI" FontSize="10" FontWeight="Bold" Foreground="#8C6D46" />
+                            </Border>
+                        </Grid>
+
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Tên đăng nhập" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                            <TextBox x:Name="TxtUsername" Classes="input" PlaceholderText="Ví dụ: letan02" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Họ và tên hiển thị" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                            <TextBox x:Name="TxtFullName" Classes="input" PlaceholderText="Ví dụ: Nguyễn Lan Anh" />
+                        </StackPanel>
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <TextBlock Text="Vai trò (Role)" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                                <ComboBox x:Name="CmbRole" HorizontalAlignment="Stretch" CornerRadius="10" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="4">
+                                <TextBlock Text="Gắn nhân viên (nếu có)" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                                <ComboBox x:Name="CmbStaff" HorizontalAlignment="Stretch" CornerRadius="10" />
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Spacing="4">
+                            <TextBlock x:Name="TxtPasswordLabel" Text="Mật khẩu khởi tạo" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                            <TextBox x:Name="TxtPassword" Classes="input" PasswordChar="•" PlaceholderText="Ít nhất 4 ký tự..." />
+                        </StackPanel>
+
+                        <CheckBox x:Name="ChkIsActive" IsChecked="True" Content="Tài khoản đang hoạt động (cho phép đăng nhập)" FontSize="12" Foreground="#1F1D1B" />
+
+                        <Border x:Name="StatusBanner" IsVisible="False" CornerRadius="8" Padding="12,9">
+                            <TextBlock x:Name="TxtStatusMessage" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        </Border>
+
+                        <Grid ColumnDefinitions="*,1.4*" ColumnSpacing="10">
+                            <Button Grid.Column="0" Classes="secondary" Content="Làm mới form" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnNewUserClick" />
+                            <Button Grid.Column="1" Classes="primary" Content="Lưu tài khoản" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnSaveUserClick" />
+                        </Grid>
+
+                        <Border x:Name="DbInfoCard" Classes="elevated" Padding="14" Margin="0,4,0,0">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="THÔNG TIN CƠ SỞ DỮ LIỆU" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
+                                <TextBlock Text="SQLite Embedded · Data/auraspa.db" FontSize="12" FontWeight="SemiBold" Foreground="#1F1D1B" />
+                                <TextBlock x:Name="TxtDbPath" FontSize="11" Foreground="#6B655E" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

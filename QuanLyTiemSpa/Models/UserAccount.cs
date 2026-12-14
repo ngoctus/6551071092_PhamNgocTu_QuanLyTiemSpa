@@ -3,13 +3,14 @@ using System;
 namespace QuanLyTiemSpa.Models;
 
 /// <summary>
-/// Vai trò người dùng nội bộ trong hệ thống Aura Spa.
+/// 4 vai trò người dùng nội bộ trong hệ thống Aura Spa.
 /// </summary>
 public enum UserRole
 {
     Admin = 1,
     Manager = 2,
-    Staff = 3
+    Receptionist = 3,
+    Technician = 4
 }
 
 /// <summary>
@@ -21,7 +22,7 @@ public class UserAccount
     public string Username { get; set; } = string.Empty;
     public string PasswordHash { get; set; } = string.Empty;
     public string FullName { get; set; } = string.Empty;
-    public UserRole Role { get; set; } = UserRole.Staff;
+    public UserRole Role { get; set; } = UserRole.Receptionist;
     public int? StaffId { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.Now;
@@ -30,7 +31,8 @@ public class UserAccount
     {
         UserRole.Admin => "Quản trị viên IT",
         UserRole.Manager => "Quản lý tiệm",
-        UserRole.Staff => "Nhân viên / Lễ tân",
+        UserRole.Receptionist => "Lễ tân / Thu ngân",
+        UserRole.Technician => "Kỹ thuật viên",
         _ => "Nhân viên"
     };
 }

@@ -35,7 +35,17 @@ public static class DatabaseInitializer
     {
         using var conn = CreateConnection(dbPath);
         CreateSchema(conn);
+        MigrateLegacyRoles(conn);
         SeedIfEmpty(conn);
+    }
+
+    private static void MigrateLegacyRoles(SqliteConnection conn)
+    {
+        // Cập nhật tài khoản KTV cũ (gắn StaffId nhưng từng mang Role=3) sang Role=4 (Technician)
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "UPDATE Users SET Role = @techRole WHERE StaffId IS NOT NULL AND Role = 3;";
+        cmd.Parameters.AddWithValue("@techRole", (int)UserRole.Technician);
+        cmd.ExecuteNonQuery();
     }
 
     private static void CreateSchema(SqliteConnection conn)
@@ -155,7 +165,7 @@ public static class DatabaseInitializer
             (5, 'Võ Thảo Vy', 'Chuyên viên Body', '0979 412 505', 'Đang làm', 19, 2450000, 1);
             """);
 
-        // 3. Seed Users (Admin IT, Manager, Staff)
+        // 3. Seed Users (4 vai trò: Admin IT, Manager, Receptionist, Technician)
         var defaultPasswordHash = PasswordHasher.Hash("123456");
         var createdAt = DateTime.Now.ToString("O");
         using (var userCmd = conn.CreateCommand())
@@ -165,13 +175,14 @@ public static class DatabaseInitializer
                 INSERT INTO Users (Username, PasswordHash, FullName, Role, StaffId, IsActive, CreatedAt) VALUES
                 ('admin', @hash, 'Quản trị viên IT', @adminRole, NULL, 1, @now),
                 ('quanly', @hash, 'Quản lý Aura Spa', @managerRole, NULL, 1, @now),
-                ('letan', @hash, 'Lễ tân Quầy 01', @staffRole, NULL, 1, @now),
-                ('ngoc.ktv', @hash, 'Trần Bảo Ngọc', @staffRole, 1, 1, @now);
+                ('letan', @hash, 'Lễ tân Quầy 01', @receptionistRole, NULL, 1, @now),
+                ('ngoc.ktv', @hash, 'Trần Bảo Ngọc', @technicianRole, 1, 1, @now);
                 """;
             userCmd.Parameters.AddWithValue("@hash", defaultPasswordHash);
             userCmd.Parameters.AddWithValue("@adminRole", (int)UserRole.Admin);
             userCmd.Parameters.AddWithValue("@managerRole", (int)UserRole.Manager);
-            userCmd.Parameters.AddWithValue("@staffRole", (int)UserRole.Staff);
+            userCmd.Parameters.AddWithValue("@receptionistRole", (int)UserRole.Receptionist);
+            userCmd.Parameters.AddWithValue("@technicianRole", (int)UserRole.Technician);
             userCmd.Parameters.AddWithValue("@now", createdAt);
             userCmd.ExecuteNonQuery();
         }

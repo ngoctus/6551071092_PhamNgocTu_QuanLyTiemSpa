@@ -1,5 +1,11 @@
+using System;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Interactivity;
+using Avalonia.Media;
+using QuanLyTiemSpa.Data;
+using QuanLyTiemSpa.Models;
 using QuanLyTiemSpa.Views;
 
 namespace QuanLyTiemSpa;
@@ -9,11 +15,43 @@ public partial class MainWindow : Window
     private readonly AppointmentsView _appointmentsView = new();
     private readonly ServicesStaffView _servicesStaffView = new();
     private readonly LoyaltyView _loyaltyView = new();
+    private AdminUsersView? _adminUsersView;
 
     public MainWindow()
     {
         InitializeComponent();
-        ShowAppointments();
+        TxtTodayDate.Text = $"Hôm nay · {DateTime.Now:dd/MM/yyyy}";
+        ApplySessionHeader();
+
+        if (AppSession.IsAdmin)
+        {
+            ShowAdminUsers();
+        }
+        else
+        {
+            ShowAppointments();
+        }
+    }
+
+    private void ApplySessionHeader()
+    {
+        var user = AppSession.CurrentUser;
+        if (user == null) return;
+
+        TxtCurrentUserName.Text = user.FullName;
+        TxtCurrentUserRole.Text = user.RoleDisplayName;
+
+        var (bg, fg) = user.Role switch
+        {
+            UserRole.Admin => ("#1F1D1B", "#B08D57"),
+            UserRole.Manager => ("#F5EBD9", "#8C6239"),
+            UserRole.Receptionist => ("#EAF4EC", "#2E6F40"),
+            _ => ("#FDF3E3", "#9A6B2F")
+        };
+        RoleBadge.Background = Brush.Parse(bg);
+        TxtCurrentUserRole.Foreground = Brush.Parse(fg);
+
+        BtnNavAdminUsers.IsVisible = AppSession.CanManageAccounts;
     }
 
     private void OnNavAppointmentsClick(object? sender, RoutedEventArgs e) => ShowAppointments();
@@ -22,11 +60,42 @@ public partial class MainWindow : Window
 
     private void OnNavLoyaltyClick(object? sender, RoutedEventArgs e) => ShowLoyalty();
 
+    private void OnNavAdminUsersClick(object? sender, RoutedEventArgs e) => ShowAdminUsers();
+
+    private void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (MainContent.Content == _adminUsersView && _adminUsersView != null)
+        {
+            _adminUsersView.ApplySearch(TxtSearch.Text);
+        }
+    }
+
+    private void OnPrimaryActionClick(object? sender, RoutedEventArgs e)
+    {
+        if (MainContent.Content == _adminUsersView && _adminUsersView != null)
+        {
+            _adminUsersView.StartNewUserForm();
+        }
+    }
+
+    private void OnLogoutClick(object? sender, RoutedEventArgs e)
+    {
+        AppSession.CurrentUser = null;
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            var loginWindow = new LoginWindow();
+            desktop.MainWindow = loginWindow;
+            loginWindow.Show();
+        }
+        Close();
+    }
+
     private void ShowAppointments()
     {
         MainContent.Content = _appointmentsView;
         TxtPageTitle.Text = "Lịch hẹn & Thanh toán";
         TxtPageSubtitle.Text = "Điều phối lịch hẹn, chỉ định kỹ thuật viên và tính điểm – hoa hồng";
+        TxtSearch.Text = string.Empty;
         TxtSearch.PlaceholderText = "Tìm tên khách, SĐT, mã lịch...";
         BtnPrimaryAction.Content = "+ Tạo lịch hẹn";
         SetActiveNav(BtnNavAppointments);
@@ -37,6 +106,7 @@ public partial class MainWindow : Window
         MainContent.Content = _servicesStaffView;
         TxtPageTitle.Text = "Dịch vụ & Nhân viên";
         TxtPageSubtitle.Text = "Thiết lập bảng giá, tỷ lệ % hoa hồng và theo dõi thu nhập nhân viên";
+        TxtSearch.Text = string.Empty;
         TxtSearch.PlaceholderText = "Tìm tên dịch vụ, nhân viên...";
         BtnPrimaryAction.Content = "+ Thêm dịch vụ";
         SetActiveNav(BtnNavServicesStaff);
@@ -47,14 +117,27 @@ public partial class MainWindow : Window
         MainContent.Content = _loyaltyView;
         TxtPageTitle.Text = "Khách hàng thân thiết";
         TxtPageSubtitle.Text = "Theo dõi hạng thành viên, điểm tích lũy và lịch sử quy đổi ưu đãi";
+        TxtSearch.Text = string.Empty;
         TxtSearch.PlaceholderText = "Tìm tên hội viên, số điện thoại...";
         BtnPrimaryAction.Content = "+ Thêm khách hàng";
         SetActiveNav(BtnNavLoyalty);
     }
 
+    private void ShowAdminUsers()
+    {
+        _adminUsersView ??= new AdminUsersView();
+        MainContent.Content = _adminUsersView;
+        TxtPageTitle.Text = "Quản trị tài khoản & Hệ thống";
+        TxtPageSubtitle.Text = "Cấp tài khoản đăng nhập nội bộ, phân vai trò và kiểm tra cơ sở dữ liệu";
+        TxtSearch.Text = string.Empty;
+        TxtSearch.PlaceholderText = "Tìm username, họ tên, vai trò...";
+        BtnPrimaryAction.Content = "+ Tạo tài khoản";
+        SetActiveNav(BtnNavAdminUsers);
+    }
+
     private void SetActiveNav(Button activeButton)
     {
-        Button[] navButtons = [BtnNavAppointments, BtnNavServicesStaff, BtnNavLoyalty];
+        Button[] navButtons = [BtnNavAppointments, BtnNavServicesStaff, BtnNavLoyalty, BtnNavAdminUsers];
         foreach (var btn in navButtons)
         {
             btn.Classes.Clear();

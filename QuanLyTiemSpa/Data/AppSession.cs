@@ -10,5 +10,8 @@ public static class AppSession
     public static UserAccount? CurrentUser { get; set; }
 
     public static bool IsAdmin => CurrentUser?.Role == UserRole.Admin;
-    public static bool IsManagerOrAdmin => CurrentUser?.Role is UserRole.Admin or UserRole.Manager;
+    public static bool IsManager => CurrentUser?.Role == UserRole.Manager;
+    public static bool CanManageAccounts => CurrentUser?.Role is UserRole.Admin or UserRole.Manager;
+    public static bool IsReceptionist => CurrentUser?.Role == UserRole.Receptionist;
+    public static bool IsTechnician => CurrentUser?.Role == UserRole.Technician;
 }
