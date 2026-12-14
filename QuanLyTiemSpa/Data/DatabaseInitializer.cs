@@ -35,8 +35,124 @@ public static class DatabaseInitializer
     {
         using var conn = CreateConnection(dbPath);
         CreateSchema(conn);
+        MigrateAppointmentsWalkIn(conn);
         MigrateLegacyRoles(conn);
         SeedIfEmpty(conn);
+        SeedSampleVouchersIfEmpty(conn);
+    }
+
+    /// <summary>
+    /// Khôi phục toàn bộ dữ liệu về trạng thái mẫu ban đầu (giữ nguyên schema).
+    /// </summary>
+    public static void ResetToSampleData(string? dbPath = null)
+    {
+        using var conn = CreateConnection(dbPath);
+        CreateSchema(conn);
+
+        using (var tx = conn.BeginTransaction())
+        {
+            ExecuteNonQuery(conn, tx, """
+                DELETE FROM CustomerVouchers;
+                DELETE FROM PointTransactions;
+                DELETE FROM AppointmentDetails;
+                DELETE FROM Appointments;
+                DELETE FROM Customers;
+                DELETE FROM Users;
+                DELETE FROM Staff;
+                DELETE FROM Services;
+                DELETE FROM sqlite_sequence;
+                """);
+            tx.Commit();
+        }
+
+        SeedIfEmpty(conn);
+        SeedSampleVouchersIfEmpty(conn);
+    }
+
+    private static void SeedSampleVouchersIfEmpty(SqliteConnection conn)
+    {
+        using var checkCmd = conn.CreateCommand();
+        checkCmd.CommandText = "SELECT COUNT(*) FROM CustomerVouchers;";
+        if (Convert.ToInt32(checkCmd.ExecuteScalar()) > 0) return;
+
+        var now = DateTime.Now.ToString("O");
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO CustomerVouchers (CustomerId, Title, DiscountAmount, PointsCost, IsUsed, CreatedAt)
+            SELECT Id, 'Voucher giảm trực tiếp 100.000 ₫', 100000, 500, 0, @now
+            FROM Customers WHERE Id = 1;
+
+            INSERT INTO CustomerVouchers (CustomerId, Title, DiscountAmount, PointsCost, IsUsed, CreatedAt)
+            SELECT Id, 'Tặng 01 lượt Gội đầu dưỡng sinh', 350000, 1000, 0, @now
+            FROM Customers WHERE Id = 2;
+            """;
+        cmd.Parameters.AddWithValue("@now", now);
+        cmd.ExecuteNonQuery();
+    }
+
+    private static void MigrateAppointmentsWalkIn(SqliteConnection conn)
+    {
+        var hasWalkInColumn = false;
+        using (var infoCmd = conn.CreateCommand())
+        {
+            infoCmd.CommandText = "PRAGMA table_info(Appointments);";
+            using var reader = infoCmd.ExecuteReader();
+            while (reader.Read())
+            {
+                if (string.Equals(reader.GetString(1), "WalkInName", StringComparison.OrdinalIgnoreCase))
+                {
+                    hasWalkInColumn = true;
+                    break;
+                }
+            }
+        }
+
+        if (hasWalkInColumn) return;
+
+        using (var fkOff = conn.CreateCommand())
+        {
+            fkOff.CommandText = "PRAGMA foreign_keys = OFF;";
+            fkOff.ExecuteNonQuery();
+        }
+
+        using (var tx = conn.BeginTransaction())
+        {
+            ExecuteNonQuery(conn, tx, """
+                CREATE TABLE Appointments_new (
+                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    Code TEXT NOT NULL UNIQUE,
+                    CustomerId INTEGER NULL REFERENCES Customers(Id),
+                    WalkInName TEXT NULL,
+                    WalkInPhone TEXT NULL,
+                    ScheduledAt TEXT NOT NULL,
+                    Status TEXT NOT NULL,
+                    UseRewardPoints INTEGER NOT NULL DEFAULT 0,
+                    UsedPoints INTEGER NOT NULL DEFAULT 0,
+                    DiscountAmount REAL NOT NULL DEFAULT 0,
+                    SubtotalAmount REAL NOT NULL DEFAULT 0,
+                    TotalAmount REAL NOT NULL DEFAULT 0,
+                    TotalCommission REAL NOT NULL DEFAULT 0,
+                    IsPaid INTEGER NOT NULL DEFAULT 0,
+                    CreatedByUserId INTEGER NULL REFERENCES Users(Id) ON DELETE SET NULL
+                );
+
+                INSERT INTO Appointments_new
+                    (Id, Code, CustomerId, WalkInName, WalkInPhone, ScheduledAt, Status, UseRewardPoints, UsedPoints, DiscountAmount, SubtotalAmount, TotalAmount, TotalCommission, IsPaid, CreatedByUserId)
+                SELECT
+                    Id, Code, CustomerId, NULL, NULL, ScheduledAt, Status, UseRewardPoints, UsedPoints, DiscountAmount, SubtotalAmount, TotalAmount, TotalCommission, IsPaid, CreatedByUserId
+                FROM Appointments;
+
+                DROP TABLE Appointments;
+                ALTER TABLE Appointments_new RENAME TO Appointments;
+                """);
+            tx.Commit();
+        }
+
+        using (var fkOn = conn.CreateCommand())
+        {
+            fkOn.CommandText = "PRAGMA foreign_keys = ON;";
+            fkOn.ExecuteNonQuery();
+        }
     }
 
     private static void MigrateLegacyRoles(SqliteConnection conn)
@@ -97,7 +213,9 @@ public static class DatabaseInitializer
             CREATE TABLE IF NOT EXISTS Appointments (
                 Id INTEGER PRIMARY KEY AUTOINCREMENT,
                 Code TEXT NOT NULL UNIQUE,
-                CustomerId INTEGER NOT NULL REFERENCES Customers(Id),
+                CustomerId INTEGER NULL REFERENCES Customers(Id),
+                WalkInName TEXT NULL,
+                WalkInPhone TEXT NULL,
                 ScheduledAt TEXT NOT NULL,
                 Status TEXT NOT NULL,
                 UseRewardPoints INTEGER NOT NULL DEFAULT 0,
@@ -127,6 +245,18 @@ public static class DatabaseInitializer
                 Description TEXT NOT NULL,
                 PointsDelta INTEGER NOT NULL,
                 CreatedAt TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS CustomerVouchers (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                CustomerId INTEGER NOT NULL REFERENCES Customers(Id) ON DELETE CASCADE,
+                Title TEXT NOT NULL,
+                DiscountAmount REAL NOT NULL DEFAULT 0,
+                PointsCost INTEGER NOT NULL,
+                IsUsed INTEGER NOT NULL DEFAULT 0,
+                UsedAppointmentId INTEGER NULL REFERENCES Appointments(Id) ON DELETE SET NULL,
+                CreatedAt TEXT NOT NULL,
+                UsedAt TEXT NULL
             );
             """;
         cmd.ExecuteNonQuery();

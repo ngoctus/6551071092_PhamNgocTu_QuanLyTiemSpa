@@ -11,11 +11,14 @@ public class Appointment
 {
     public int Id { get; set; }
     public string Code { get; set; } = string.Empty;
-    public int CustomerId { get; set; }
+    public int? CustomerId { get; set; }
+    public string? WalkInName { get; set; }
+    public string? WalkInPhone { get; set; }
     public string CustomerName { get; set; } = string.Empty;
     public string CustomerPhone { get; set; } = string.Empty;
     public string CustomerTier { get; set; } = "Thành viên";
     public int CustomerPoints { get; set; }
+    public bool IsMember => CustomerId.HasValue;
     public DateTime ScheduledAt { get; set; } = DateTime.Now;
     public string Status { get; set; } = "Chờ phục vụ";
     public bool UseRewardPoints { get; set; }

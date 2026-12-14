@@ -481,7 +481,46 @@ public class SpaRepository
         return list;
     }
 
-    public (bool Success, string Message) RedeemRewardPoints(int customerId, int pointsCost, string rewardTitle)
+    public List<CustomerVoucher> GetCustomerVouchers(int customerId, bool onlyUnused = false)
+    {
+        using var conn = OpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = onlyUnused
+            ? """
+              SELECT Id, CustomerId, Title, DiscountAmount, PointsCost, IsUsed, UsedAppointmentId, CreatedAt, UsedAt
+              FROM CustomerVouchers
+              WHERE CustomerId = @cid AND IsUsed = 0
+              ORDER BY CreatedAt DESC, Id DESC;
+              """
+            : """
+              SELECT Id, CustomerId, Title, DiscountAmount, PointsCost, IsUsed, UsedAppointmentId, CreatedAt, UsedAt
+              FROM CustomerVouchers
+              WHERE CustomerId = @cid
+              ORDER BY IsUsed ASC, CreatedAt DESC, Id DESC;
+              """;
+        cmd.Parameters.AddWithValue("@cid", customerId);
+
+        using var reader = cmd.ExecuteReader();
+        var list = new List<CustomerVoucher>();
+        while (reader.Read())
+        {
+            list.Add(new CustomerVoucher
+            {
+                Id = reader.GetInt32(0),
+                CustomerId = reader.GetInt32(1),
+                Title = reader.GetString(2),
+                DiscountAmount = Convert.ToDecimal(reader.GetDouble(3)),
+                PointsCost = reader.GetInt32(4),
+                IsUsed = reader.GetInt32(5) == 1,
+                UsedAppointmentId = reader.IsDBNull(6) ? null : reader.GetInt32(6),
+                CreatedAt = ParseDate(reader.GetString(7)),
+                UsedAt = reader.IsDBNull(8) ? null : ParseDate(reader.GetString(8))
+            });
+        }
+        return list;
+    }
+
+    public (bool Success, string Message) RedeemRewardPoints(int customerId, int pointsCost, decimal discountAmount, string rewardTitle)
     {
         if (pointsCost <= 0) return (false, "Số điểm quy đổi không hợp lệ.");
 
@@ -499,12 +538,27 @@ public class SpaRepository
         if (currentPoints < pointsCost)
             return (false, $"Khách hàng mới có {currentPoints} điểm, chưa đủ {pointsCost} điểm để đổi ưu đãi.");
 
+        var now = DateTime.Now.ToString("O");
+
         using var updateCmd = conn.CreateCommand();
         updateCmd.Transaction = tx;
         updateCmd.CommandText = "UPDATE Customers SET Points = Points - @cost WHERE Id = @cid;";
         updateCmd.Parameters.AddWithValue("@cost", pointsCost);
         updateCmd.Parameters.AddWithValue("@cid", customerId);
         updateCmd.ExecuteNonQuery();
+
+        using var voucherCmd = conn.CreateCommand();
+        voucherCmd.Transaction = tx;
+        voucherCmd.CommandText = """
+            INSERT INTO CustomerVouchers (CustomerId, Title, DiscountAmount, PointsCost, IsUsed, CreatedAt)
+            VALUES (@cid, @title, @discount, @cost, 0, @now);
+            """;
+        voucherCmd.Parameters.AddWithValue("@cid", customerId);
+        voucherCmd.Parameters.AddWithValue("@title", rewardTitle);
+        voucherCmd.Parameters.AddWithValue("@discount", (double)discountAmount);
+        voucherCmd.Parameters.AddWithValue("@cost", pointsCost);
+        voucherCmd.Parameters.AddWithValue("@now", now);
+        voucherCmd.ExecuteNonQuery();
 
         using var logCmd = conn.CreateCommand();
         logCmd.Transaction = tx;
@@ -513,13 +567,13 @@ public class SpaRepository
             VALUES (@cid, NULL, @desc, @delta, @now);
             """;
         logCmd.Parameters.AddWithValue("@cid", customerId);
-        logCmd.Parameters.AddWithValue("@desc", rewardTitle);
+        logCmd.Parameters.AddWithValue("@desc", $"Đổi voucher: {rewardTitle}");
         logCmd.Parameters.AddWithValue("@delta", -pointsCost);
-        logCmd.Parameters.AddWithValue("@now", DateTime.Now.ToString("O"));
+        logCmd.Parameters.AddWithValue("@now", now);
         logCmd.ExecuteNonQuery();
 
         tx.Commit();
-        return (true, $"Đã đổi thành công \"{rewardTitle}\" (-{pointsCost} điểm).");
+        return (true, $"Đã cấp \"{rewardTitle}\" (-{pointsCost} điểm). Khách có thể dùng khi thanh toán lịch hẹn!");
     }
 
     // =========================================================================
@@ -534,37 +588,48 @@ public class SpaRepository
         using (var cmd = conn.CreateCommand())
         {
             cmd.CommandText = """
-                SELECT a.Id, a.Code, a.CustomerId, c.FullName, c.Phone, c.Tier, c.Points,
+                SELECT a.Id, a.Code, a.CustomerId, a.WalkInName, a.WalkInPhone,
+                       c.FullName, c.Phone, c.Tier, c.Points,
                        a.ScheduledAt, a.Status, a.UseRewardPoints, a.UsedPoints,
                        a.DiscountAmount, a.SubtotalAmount, a.TotalAmount, a.TotalCommission,
                        a.IsPaid, a.CreatedByUserId
                 FROM Appointments a
-                INNER JOIN Customers c ON c.Id = a.CustomerId
+                LEFT JOIN Customers c ON c.Id = a.CustomerId
                 ORDER BY a.ScheduledAt ASC, a.Id ASC;
                 """;
 
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
             {
+                var customerId = reader.IsDBNull(2) ? (int?)null : reader.GetInt32(2);
+                var walkInName = reader.IsDBNull(3) ? null : reader.GetString(3);
+                var walkInPhone = reader.IsDBNull(4) ? null : reader.GetString(4);
+
                 appointments.Add(new Appointment
                 {
                     Id = reader.GetInt32(0),
                     Code = reader.GetString(1),
-                    CustomerId = reader.GetInt32(2),
-                    CustomerName = reader.GetString(3),
-                    CustomerPhone = reader.GetString(4),
-                    CustomerTier = reader.GetString(5),
-                    CustomerPoints = reader.GetInt32(6),
-                    ScheduledAt = ParseDate(reader.GetString(7)),
-                    Status = reader.GetString(8),
-                    UseRewardPoints = reader.GetInt32(9) == 1,
-                    UsedPoints = reader.GetInt32(10),
-                    DiscountAmount = Convert.ToDecimal(reader.GetDouble(11)),
-                    SubtotalAmount = Convert.ToDecimal(reader.GetDouble(12)),
-                    TotalAmount = Convert.ToDecimal(reader.GetDouble(13)),
-                    TotalCommission = Convert.ToDecimal(reader.GetDouble(14)),
-                    IsPaid = reader.GetInt32(15) == 1,
-                    CreatedByUserId = reader.IsDBNull(16) ? null : reader.GetInt32(16)
+                    CustomerId = customerId,
+                    WalkInName = walkInName,
+                    WalkInPhone = walkInPhone,
+                    CustomerName = customerId.HasValue
+                        ? reader.GetString(5)
+                        : (string.IsNullOrWhiteSpace(walkInName) ? "Khách vãng lai" : walkInName),
+                    CustomerPhone = customerId.HasValue
+                        ? reader.GetString(6)
+                        : (string.IsNullOrWhiteSpace(walkInPhone) ? "Không để lại SĐT" : walkInPhone),
+                    CustomerTier = customerId.HasValue ? reader.GetString(7) : "Khách vãng lai",
+                    CustomerPoints = customerId.HasValue ? reader.GetInt32(8) : 0,
+                    ScheduledAt = ParseDate(reader.GetString(9)),
+                    Status = reader.GetString(10),
+                    UseRewardPoints = reader.GetInt32(11) == 1,
+                    UsedPoints = reader.GetInt32(12),
+                    DiscountAmount = Convert.ToDecimal(reader.GetDouble(13)),
+                    SubtotalAmount = Convert.ToDecimal(reader.GetDouble(14)),
+                    TotalAmount = Convert.ToDecimal(reader.GetDouble(15)),
+                    TotalCommission = Convert.ToDecimal(reader.GetDouble(16)),
+                    IsPaid = reader.GetInt32(17) == 1,
+                    CreatedByUserId = reader.IsDBNull(18) ? null : reader.GetInt32(18)
                 });
             }
         }
@@ -603,8 +668,11 @@ public class SpaRepository
     }
 
     public (bool Success, string Message, int AppointmentId) CreateAppointment(
-        int customerId,
+        int? customerId,
+        string? walkInName,
+        string? walkInPhone,
         DateTime scheduledAt,
+        string initialStatus,
         List<(int ServiceId, int StaffId)> selectedItems,
         int? createdByUserId = null)
     {
@@ -636,19 +704,29 @@ public class SpaRepository
         var subtotal = details.Sum(d => d.ServicePrice);
         var totalCommission = details.Sum(d => d.CommissionAmount);
         var nextCode = GenerateNextAppointmentCode(conn, tx);
+        var status = string.IsNullOrWhiteSpace(initialStatus) ? "Chờ phục vụ" : initialStatus;
+        var cleanWalkInName = customerId.HasValue
+            ? null
+            : (string.IsNullOrWhiteSpace(walkInName) ? "Khách vãng lai" : walkInName.Trim());
+        var cleanWalkInPhone = customerId.HasValue || string.IsNullOrWhiteSpace(walkInPhone)
+            ? null
+            : walkInPhone.Trim();
 
         using var insertAppt = conn.CreateCommand();
         insertAppt.Transaction = tx;
         insertAppt.CommandText = """
             INSERT INTO Appointments
-                (Code, CustomerId, ScheduledAt, Status, UseRewardPoints, UsedPoints, DiscountAmount, SubtotalAmount, TotalAmount, TotalCommission, IsPaid, CreatedByUserId)
+                (Code, CustomerId, WalkInName, WalkInPhone, ScheduledAt, Status, UseRewardPoints, UsedPoints, DiscountAmount, SubtotalAmount, TotalAmount, TotalCommission, IsPaid, CreatedByUserId)
             VALUES
-                (@code, @cid, @time, 'Chờ phục vụ', 0, 0, 0, @sub, @total, @comm, 0, @uid);
+                (@code, @cid, @wname, @wphone, @time, @status, 0, 0, 0, @sub, @total, @comm, 0, @uid);
             SELECT last_insert_rowid();
             """;
         insertAppt.Parameters.AddWithValue("@code", nextCode);
-        insertAppt.Parameters.AddWithValue("@cid", customerId);
+        insertAppt.Parameters.AddWithValue("@cid", (object?)customerId ?? DBNull.Value);
+        insertAppt.Parameters.AddWithValue("@wname", (object?)cleanWalkInName ?? DBNull.Value);
+        insertAppt.Parameters.AddWithValue("@wphone", (object?)cleanWalkInPhone ?? DBNull.Value);
         insertAppt.Parameters.AddWithValue("@time", scheduledAt.ToString("O"));
+        insertAppt.Parameters.AddWithValue("@status", status);
         insertAppt.Parameters.AddWithValue("@sub", (double)subtotal);
         insertAppt.Parameters.AddWithValue("@total", (double)subtotal);
         insertAppt.Parameters.AddWithValue("@comm", (double)totalCommission);
@@ -681,13 +759,20 @@ public class SpaRepository
     {
         using var conn = OpenConnection();
         using var checkCmd = conn.CreateCommand();
-        checkCmd.CommandText = "SELECT IsPaid FROM Appointments WHERE Id = @id;";
+        checkCmd.CommandText = "SELECT IsPaid, Status FROM Appointments WHERE Id = @id;";
         checkCmd.Parameters.AddWithValue("@id", appointmentId);
-        var paidObj = checkCmd.ExecuteScalar();
-        if (paidObj == null) return (false, "Không tìm thấy lịch hẹn.");
 
-        if (Convert.ToInt32(paidObj) == 1)
-            return (false, "Lịch hẹn đã thanh toán, không thể thay đổi trạng thái.");
+        using var reader = checkCmd.ExecuteReader();
+        if (!reader.Read()) return (false, "Không tìm thấy lịch hẹn.");
+
+        var isPaid = reader.GetInt32(0) == 1;
+        var currentStatus = reader.GetString(1);
+
+        if (currentStatus == "Hoàn thành" && isPaid)
+            return (false, "Lịch hẹn đã hoàn thành và thanh toán.");
+
+        if (newStatus == "Hoàn thành" && !isPaid)
+            return (false, "Vui lòng bấm Thanh toán hóa đơn trước khi hoàn thành lịch hẹn.");
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = "UPDATE Appointments SET Status = @status WHERE Id = @id;";
@@ -702,13 +787,13 @@ public class SpaRepository
     /// Thanh toán lịch hẹn trong 1 SQLite Transaction:
     /// chốt hóa đơn, cộng hoa hồng cho nhân viên, trừ/cộng điểm + nâng hạng khách hàng và ghi lịch sử điểm.
     /// </summary>
-    public (bool Success, string Message) CheckoutAppointment(int appointmentId, bool useRewardPoints)
+    public (bool Success, string Message) CheckoutAppointment(int appointmentId, bool useRewardPoints, int? voucherId = null)
     {
         using var conn = OpenConnection();
         using var tx = conn.BeginTransaction();
 
         string code;
-        int customerId;
+        int? customerId;
         bool isPaid;
         int customerPoints;
         decimal customerTotalSpent;
@@ -717,9 +802,9 @@ public class SpaRepository
         {
             apptCmd.Transaction = tx;
             apptCmd.CommandText = """
-                SELECT a.Code, a.CustomerId, a.IsPaid, c.Points, c.TotalSpent
+                SELECT a.Code, a.CustomerId, a.IsPaid, IFNULL(c.Points, 0), IFNULL(c.TotalSpent, 0)
                 FROM Appointments a
-                INNER JOIN Customers c ON c.Id = a.CustomerId
+                LEFT JOIN Customers c ON c.Id = a.CustomerId
                 WHERE a.Id = @id;
                 """;
             apptCmd.Parameters.AddWithValue("@id", appointmentId);
@@ -729,7 +814,7 @@ public class SpaRepository
                 return (false, "Không tìm thấy lịch hẹn.");
 
             code = reader.GetString(0);
-            customerId = reader.GetInt32(1);
+            customerId = reader.IsDBNull(1) ? null : reader.GetInt32(1);
             isPaid = reader.GetInt32(2) == 1;
             customerPoints = reader.GetInt32(3);
             customerTotalSpent = Convert.ToDecimal(reader.GetDouble(4));
@@ -765,29 +850,51 @@ public class SpaRepository
 
         var subtotal = details.Sum(d => d.Price);
         var totalCommission = details.Sum(d => d.Commission);
+        var applyRewardPoints = customerId.HasValue && useRewardPoints;
         var usedPoints = 0;
         decimal discount = 0;
 
-        if (useRewardPoints)
+        if (customerId.HasValue && voucherId.HasValue)
+        {
+            using var vCmd = conn.CreateCommand();
+            vCmd.Transaction = tx;
+            vCmd.CommandText = """
+                SELECT DiscountAmount, IsUsed
+                FROM CustomerVouchers
+                WHERE Id = @vid AND CustomerId = @cid;
+                """;
+            vCmd.Parameters.AddWithValue("@vid", voucherId.Value);
+            vCmd.Parameters.AddWithValue("@cid", customerId.Value);
+
+            using var vReader = vCmd.ExecuteReader();
+            if (!vReader.Read())
+                return (false, "Voucher được chọn không thuộc về khách hàng này.");
+            if (vReader.GetInt32(1) == 1)
+                return (false, "Voucher này đã được sử dụng trước đó.");
+
+            discount += Convert.ToDecimal(vReader.GetDouble(0));
+        }
+
+        if (applyRewardPoints)
         {
             if (customerPoints < RedeemPointsRequired)
                 return (false, $"Khách hàng mới có {customerPoints} điểm, cần tối thiểu {RedeemPointsRequired} điểm để đổi ưu đãi.");
 
             usedPoints = RedeemPointsRequired;
-            discount = Math.Min(RedeemDiscountAmount, subtotal);
+            discount += RedeemDiscountAmount;
         }
 
+        discount = Math.Min(discount, subtotal);
         var finalTotal = Math.Max(0m, subtotal - discount);
-        var earnedPoints = (int)(finalTotal / EarnPointPerAmount);
+        var earnedPoints = customerId.HasValue ? (int)(finalTotal / EarnPointPerAmount) : 0;
 
-        // 1. Chốt hóa đơn
+        // 1. Chốt thanh toán hóa đơn (giữ nguyên tiến độ phục vụ để hoàn thành tách riêng)
         using (var updateAppt = conn.CreateCommand())
         {
             updateAppt.Transaction = tx;
             updateAppt.CommandText = """
                 UPDATE Appointments
-                SET Status = 'Hoàn thành',
-                    IsPaid = 1,
+                SET IsPaid = 1,
                     UseRewardPoints = @usePts,
                     UsedPoints = @usedPts,
                     DiscountAmount = @discount,
@@ -797,7 +904,7 @@ public class SpaRepository
                 WHERE Id = @id;
                 """;
             updateAppt.Parameters.AddWithValue("@id", appointmentId);
-            updateAppt.Parameters.AddWithValue("@usePts", useRewardPoints ? 1 : 0);
+            updateAppt.Parameters.AddWithValue("@usePts", applyRewardPoints ? 1 : 0);
             updateAppt.Parameters.AddWithValue("@usedPts", usedPoints);
             updateAppt.Parameters.AddWithValue("@discount", (double)discount);
             updateAppt.Parameters.AddWithValue("@subtotal", (double)subtotal);
@@ -823,42 +930,65 @@ public class SpaRepository
             updateStaff.ExecuteNonQuery();
         }
 
-        // 3. Cập nhật điểm, tổng chi tiêu & hạng cho khách hàng
-        var newPoints = customerPoints - usedPoints + earnedPoints;
-        var newTotalSpent = customerTotalSpent + finalTotal;
-        var newTier = Customer.CalculateTier(newTotalSpent);
-
-        using (var updateCustomer = conn.CreateCommand())
+        // 3. Nếu là Hội viên thì đánh dấu voucher đã dùng (nếu có), cập nhật điểm, tổng chi tiêu & hạng + ghi lịch sử
+        if (customerId.HasValue)
         {
-            updateCustomer.Transaction = tx;
-            updateCustomer.CommandText = """
-                UPDATE Customers
-                SET Points = @pts,
-                    TotalSpent = @spent,
-                    Tier = @tier
-                WHERE Id = @cid;
-                """;
-            updateCustomer.Parameters.AddWithValue("@cid", customerId);
-            updateCustomer.Parameters.AddWithValue("@pts", newPoints);
-            updateCustomer.Parameters.AddWithValue("@spent", (double)newTotalSpent);
-            updateCustomer.Parameters.AddWithValue("@tier", newTier);
-            updateCustomer.ExecuteNonQuery();
-        }
+            var now = DateTime.Now.ToString("O");
 
-        // 4. Ghi lịch sử điểm
-        var now = DateTime.Now.ToString("O");
-        if (usedPoints > 0)
-        {
-            InsertPointLog(conn, tx, customerId, appointmentId, $"Đổi ưu đãi tại hóa đơn {code}", -usedPoints, now);
-        }
+            if (voucherId.HasValue)
+            {
+                using var useVoucherCmd = conn.CreateCommand();
+                useVoucherCmd.Transaction = tx;
+                useVoucherCmd.CommandText = """
+                    UPDATE CustomerVouchers
+                    SET IsUsed = 1,
+                        UsedAppointmentId = @aid,
+                        UsedAt = @now
+                    WHERE Id = @vid;
+                    """;
+                useVoucherCmd.Parameters.AddWithValue("@aid", appointmentId);
+                useVoucherCmd.Parameters.AddWithValue("@now", now);
+                useVoucherCmd.Parameters.AddWithValue("@vid", voucherId.Value);
+                useVoucherCmd.ExecuteNonQuery();
+            }
 
-        if (earnedPoints > 0)
-        {
-            InsertPointLog(conn, tx, customerId, appointmentId, $"Thanh toán hóa đơn {code}", earnedPoints, now);
+            var newPoints = customerPoints - usedPoints + earnedPoints;
+            var newTotalSpent = customerTotalSpent + finalTotal;
+            var newTier = Customer.CalculateTier(newTotalSpent);
+
+            using (var updateCustomer = conn.CreateCommand())
+            {
+                updateCustomer.Transaction = tx;
+                updateCustomer.CommandText = """
+                    UPDATE Customers
+                    SET Points = @pts,
+                        TotalSpent = @spent,
+                        Tier = @tier
+                    WHERE Id = @cid;
+                    """;
+                updateCustomer.Parameters.AddWithValue("@cid", customerId.Value);
+                updateCustomer.Parameters.AddWithValue("@pts", newPoints);
+                updateCustomer.Parameters.AddWithValue("@spent", (double)newTotalSpent);
+                updateCustomer.Parameters.AddWithValue("@tier", newTier);
+                updateCustomer.ExecuteNonQuery();
+            }
+
+            if (usedPoints > 0)
+            {
+                InsertPointLog(conn, tx, customerId.Value, appointmentId, $"Đổi ưu đãi tại hóa đơn {code}", -usedPoints, now);
+            }
+
+            if (earnedPoints > 0)
+            {
+                InsertPointLog(conn, tx, customerId.Value, appointmentId, $"Thanh toán hóa đơn {code}", earnedPoints, now);
+            }
         }
 
         tx.Commit();
-        return (true, $"Thanh toán {code} thành công! Tổng thu {finalTotal:N0} ₫ (+{earnedPoints} điểm).".Replace(',', '.'));
+        var successMsg = customerId.HasValue
+            ? $"Thanh toán {code} thành công! Tổng thu {finalTotal:N0} ₫ (+{earnedPoints} điểm).".Replace(',', '.')
+            : $"Thanh toán {code} (Khách vãng lai) thành công! Tổng thu {finalTotal:N0} ₫.".Replace(',', '.');
+        return (true, successMsg);
     }
 
     // =========================================================================

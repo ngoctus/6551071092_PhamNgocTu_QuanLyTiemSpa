@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -27,6 +28,8 @@ public partial class AdminUsersView : UserControl
     private List<UserAccount> _allUsers = [];
     private int _editingUserId;
     private string _searchKeyword = string.Empty;
+    private string _sortColumn = string.Empty;
+    private bool _sortAscending = true;
 
     public AdminUsersView()
     {
@@ -100,12 +103,27 @@ public partial class AdminUsersView : UserControl
     {
         UsersListPanel.Children.Clear();
 
-        var filtered = string.IsNullOrWhiteSpace(_searchKeyword)
+        IEnumerable<UserAccount> query = string.IsNullOrWhiteSpace(_searchKeyword)
             ? _allUsers
             : _allUsers.Where(u =>
                 u.Username.Contains(_searchKeyword, StringComparison.OrdinalIgnoreCase) ||
                 u.FullName.Contains(_searchKeyword, StringComparison.OrdinalIgnoreCase) ||
-                u.RoleDisplayName.Contains(_searchKeyword, StringComparison.OrdinalIgnoreCase)).ToList();
+                u.RoleDisplayName.Contains(_searchKeyword, StringComparison.OrdinalIgnoreCase));
+
+        query = (_sortColumn, _sortAscending) switch
+        {
+            ("Username", true) => query.OrderBy(u => u.Username),
+            ("Username", false) => query.OrderByDescending(u => u.Username),
+            ("FullName", true) => query.OrderBy(u => u.FullName),
+            ("FullName", false) => query.OrderByDescending(u => u.FullName),
+            ("Role", true) => query.OrderBy(u => (int)u.Role),
+            ("Role", false) => query.OrderByDescending(u => (int)u.Role),
+            ("Status", true) => query.OrderByDescending(u => u.IsActive),
+            ("Status", false) => query.OrderBy(u => u.IsActive),
+            _ => query
+        };
+
+        var filtered = query.ToList();
 
         foreach (var user in filtered)
         {
@@ -224,6 +242,15 @@ public partial class AdminUsersView : UserControl
 
     private void OnNewUserClick(object? sender, RoutedEventArgs e) => StartNewUserForm();
 
+    private void OnResetSampleDataClick(object? sender, RoutedEventArgs e)
+    {
+        DatabaseInitializer.ResetToSampleData();
+        LoadDropdowns();
+        RefreshData();
+        StartNewUserForm();
+        ShowStatus(true, "Đã khôi phục toàn bộ dữ liệu mẫu ban đầu (lịch hẹn, điểm, voucher, hoa hồng).");
+    }
+
     private void OnSaveUserClick(object? sender, RoutedEventArgs e)
     {
         var roleOpt = CmbRole.SelectedItem as RoleOption;
@@ -258,6 +285,28 @@ public partial class AdminUsersView : UserControl
                 ShowStatus(true, message);
             }
         }
+    }
+
+    private void OnSortUserPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (sender is not TextBlock hdr || hdr.Tag is not string col) return;
+        if (_sortColumn == col) _sortAscending = !_sortAscending;
+        else { _sortColumn = col; _sortAscending = true; }
+
+        (TextBlock hdr, string col, string label)[] headers =
+        [
+            (HdrUserUsername, "Username", "TÊN ĐĂNG NHẬP"),
+            (HdrUserFullName, "FullName", "HỌ VÀ TÊN"),
+            (HdrUserRole, "Role", "VAI TRÒ"),
+            (HdrUserStatus, "Status", "TRẠNG THÁI")
+        ];
+        foreach (var (h, c, label) in headers)
+        {
+            var active = c == _sortColumn;
+            h.Text = active ? $"{label} {(_sortAscending ? "▲" : "▼")}" : label;
+            h.Foreground = Brush.Parse(active ? "#1F1D1B" : "#9A9288");
+        }
+        RenderUsersList();
     }
 
     private void ShowStatus(bool success, string message)

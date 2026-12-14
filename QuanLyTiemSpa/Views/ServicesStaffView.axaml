@@ -8,29 +8,29 @@
                 <Border Grid.Column="0" Classes="card" Padding="16,14">
                     <StackPanel Spacing="4">
                         <TextBlock Text="TỔNG SỐ DỊCH VỤ" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
-                        <TextBlock Text="16 dịch vụ" FontFamily="Georgia, Times New Roman, serif" FontSize="22" FontWeight="Bold" />
-                        <TextBlock Text="4 nhóm: Da, Tóc, Body, Thư giãn" FontSize="11" Foreground="#8C6D46" />
+                        <TextBlock x:Name="TxtKpiTotalServices" Text="0 dịch vụ" FontFamily="Georgia, Times New Roman, serif" FontSize="22" FontWeight="Bold" />
+                        <TextBlock Text="3 nhóm: Da, Tóc &amp; Gội, Body Spa" FontSize="11" Foreground="#8C6D46" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="1" Classes="card" Padding="16,14">
                     <StackPanel Spacing="4">
                         <TextBlock Text="NHÂN VIÊN HOẠT ĐỘNG" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
-                        <TextBlock Text="8 nhân viên" FontFamily="Georgia, Times New Roman, serif" FontSize="22" FontWeight="Bold" />
-                        <TextBlock Text="100% đang trong ca làm việc" FontSize="11" Foreground="#8C6D46" />
+                        <TextBlock x:Name="TxtKpiTotalStaff" Text="0 nhân viên" FontFamily="Georgia, Times New Roman, serif" FontSize="22" FontWeight="Bold" />
+                        <TextBlock x:Name="TxtKpiStaffStatusSub" Text="0 đang rảnh · 0 đang làm" FontSize="11" Foreground="#8C6D46" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="2" Classes="card" Padding="16,14">
                     <StackPanel Spacing="4">
-                        <TextBlock Text="MỨC HOA HỒNG TB" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
-                        <TextBlock Text="18,5%" FontFamily="Georgia, Times New Roman, serif" FontSize="22" FontWeight="Bold" />
-                        <TextBlock Text="Áp dụng theo từng dịch vụ" FontSize="11" Foreground="#8C6D46" />
+                        <TextBlock x:Name="TxtKpi3Label" Text="MỨC HOA HỒNG TB" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                        <TextBlock x:Name="TxtKpi3Value" Text="0%" FontFamily="Georgia, Times New Roman, serif" FontSize="22" FontWeight="Bold" />
+                        <TextBlock x:Name="TxtKpi3Sub" Text="Áp dụng theo từng dịch vụ" FontSize="11" Foreground="#8C6D46" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="3" Classes="card" Padding="16,14">
                     <StackPanel Spacing="4">
-                        <TextBlock Text="TỔNG HOA HỒNG THÁNG" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
-                        <TextBlock Text="24.600.000 ₫" FontFamily="Georgia, Times New Roman, serif" FontSize="22" FontWeight="Bold" />
-                        <TextBlock Text="Tính trên 142 lượt phục vụ" FontSize="11" Foreground="#8C6D46" />
+                        <TextBlock x:Name="TxtKpi4Label" Text="TỔNG HOA HỒNG TÍCH LŨY" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                        <TextBlock x:Name="TxtKpi4Value" Text="0 ₫" FontFamily="Georgia, Times New Roman, serif" FontSize="22" FontWeight="Bold" />
+                        <TextBlock x:Name="TxtKpi4Sub" Text="Tính trên 0 lượt phục vụ" FontSize="11" Foreground="#8C6D46" />
                     </StackPanel>
                 </Border>
             </Grid>
@@ -44,107 +44,68 @@
                             <TextBlock Text="Danh mục dịch vụ"
                                        FontFamily="Georgia, Times New Roman, serif"
                                        FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
-                            <Button Grid.Column="1" Classes="secondary" Content="+ Thêm dịch vụ" Padding="12,6" FontSize="12" />
+                            <Button x:Name="BtnAddService" Grid.Column="1" Classes="secondary" Content="+ Thêm dịch vụ" Padding="12,6" FontSize="12" Click="OnNewServiceClick" />
                         </Grid>
 
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <Border Background="#1F1D1B" CornerRadius="14" Padding="12,5">
-                                <TextBlock Text="Tất cả" FontSize="11" FontWeight="SemiBold" Foreground="#FAF7F2" />
-                            </Border>
-                            <Border Background="#F7F3EC" BorderBrush="#E6DFD5" BorderThickness="1" CornerRadius="14" Padding="12,5">
-                                <TextBlock Text="Chăm sóc da" FontSize="11" Foreground="#6B655E" />
-                            </Border>
-                            <Border Background="#F7F3EC" BorderBrush="#E6DFD5" BorderThickness="1" CornerRadius="14" Padding="12,5">
-                                <TextBlock Text="Tóc &amp; Gội" FontSize="11" Foreground="#6B655E" />
-                            </Border>
-                            <Border Background="#F7F3EC" BorderBrush="#E6DFD5" BorderThickness="1" CornerRadius="14" Padding="12,5">
-                                <TextBlock Text="Body Spa" FontSize="11" Foreground="#6B655E" />
-                            </Border>
+                            <Button x:Name="BtnCatAll" CornerRadius="14" Padding="12,5" FontSize="11" Content="Tất cả" Click="OnCatAllClick" />
+                            <Button x:Name="BtnCatSkin" CornerRadius="14" Padding="12,5" FontSize="11" Content="Chăm sóc da" Click="OnCatSkinClick" />
+                            <Button x:Name="BtnCatHair" CornerRadius="14" Padding="12,5" FontSize="11" Content="Tóc &amp; Gội" Click="OnCatHairClick" />
+                            <Button x:Name="BtnCatBody" CornerRadius="14" Padding="12,5" FontSize="11" Content="Body Spa" Click="OnCatBodyClick" />
                         </StackPanel>
 
                         <Border Classes="elevated" Padding="12,8">
-                            <Grid ColumnDefinitions="1.7*,72,88,76,68">
-                                <TextBlock Grid.Column="0" Text="TÊN DỊCH VỤ" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
-                                <TextBlock Grid.Column="1" Text="THỜI GIAN" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
-                                <TextBlock Grid.Column="2" Text="GIÁ (VNĐ)" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
-                                <TextBlock Grid.Column="3" Text="HOA HỒNG" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
-                                <TextBlock Grid.Column="4" Text="THAO TÁC" FontSize="10" FontWeight="Bold" Foreground="#9A9288" HorizontalAlignment="Center" />
+                            <Grid ColumnDefinitions="1.8*,72,96,76">
+                                <TextBlock x:Name="HdrSvcName" Grid.Column="0" Text="TÊN DỊCH VỤ" FontSize="10" FontWeight="Bold" Foreground="#9A9288" Cursor="Hand" Tag="Name" PointerPressed="OnSortServicePressed" />
+                                <TextBlock x:Name="HdrSvcDuration" Grid.Column="1" Text="THỜI GIAN" FontSize="10" FontWeight="Bold" Foreground="#9A9288" Cursor="Hand" Tag="Duration" PointerPressed="OnSortServicePressed" />
+                                <TextBlock x:Name="HdrSvcPrice" Grid.Column="2" Text="GIÁ (VNĐ)" FontSize="10" FontWeight="Bold" Foreground="#9A9288" Cursor="Hand" Tag="Price" PointerPressed="OnSortServicePressed" />
+                                <TextBlock x:Name="HdrSvcCommission" Grid.Column="3" Text="HOA HỒNG" FontSize="10" FontWeight="Bold" Foreground="#9A9288" Cursor="Hand" Tag="Commission" PointerPressed="OnSortServicePressed" />
                             </Grid>
                         </Border>
 
-                        <StackPanel Spacing="6">
-                            <Border Background="#F4ECE0" BorderBrush="#B08D57" BorderThickness="1" CornerRadius="8" Padding="12,10">
-                                <Grid ColumnDefinitions="1.7*,72,88,76,68">
-                                    <TextBlock Grid.Column="0" Text="Chăm sóc da mặt chuyên sâu" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="75 phút" FontSize="12" Foreground="#6B655E" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="850.000" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                    <Border Grid.Column="3" Background="#F5EBD9" CornerRadius="10" Padding="8,3" HorizontalAlignment="Left">
-                                        <TextBlock Text="20%" FontSize="11" FontWeight="SemiBold" Foreground="#8C6239" />
-                                    </Border>
-                                    <TextBlock Grid.Column="4" Text="Sửa · Xóa" FontSize="11" FontWeight="SemiBold" Foreground="#8C6D46" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Grid>
-                            </Border>
+                        <StackPanel x:Name="ServicesListPanel" Spacing="6" />
 
-                            <Border Padding="12,10" BorderBrush="#E6DFD5" BorderThickness="0,0,0,1">
-                                <Grid ColumnDefinitions="1.7*,72,88,76,68">
-                                    <TextBlock Grid.Column="0" Text="Gội đầu dưỡng sinh thảo dược" FontSize="12" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="45 phút" FontSize="12" Foreground="#6B655E" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="350.000" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                    <Border Grid.Column="3" Background="#F5EBD9" CornerRadius="10" Padding="8,3" HorizontalAlignment="Left">
-                                        <TextBlock Text="15%" FontSize="11" FontWeight="SemiBold" Foreground="#8C6239" />
-                                    </Border>
-                                    <TextBlock Grid.Column="4" Text="Sửa · Xóa" FontSize="11" FontWeight="SemiBold" Foreground="#8C6D46" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Grid>
-                            </Border>
-
-                            <Border Padding="12,10" BorderBrush="#E6DFD5" BorderThickness="0,0,0,1">
-                                <Grid ColumnDefinitions="1.7*,72,88,76,68">
-                                    <TextBlock Grid.Column="0" Text="Massage đá nóng thư giãn" FontSize="12" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="60 phút" FontSize="12" Foreground="#6B655E" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="650.000" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                    <Border Grid.Column="3" Background="#F5EBD9" CornerRadius="10" Padding="8,3" HorizontalAlignment="Left">
-                                        <TextBlock Text="20%" FontSize="11" FontWeight="SemiBold" Foreground="#8C6239" />
-                                    </Border>
-                                    <TextBlock Grid.Column="4" Text="Sửa · Xóa" FontSize="11" FontWeight="SemiBold" Foreground="#8C6D46" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Grid>
-                            </Border>
-
-                            <Border Padding="12,10">
-                                <Grid ColumnDefinitions="1.7*,72,88,76,68">
-                                    <TextBlock Grid.Column="0" Text="Ủ trắng body thiên nhiên" FontSize="12" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="90 phút" FontSize="12" Foreground="#6B655E" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="950.000" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                    <Border Grid.Column="3" Background="#F5EBD9" CornerRadius="10" Padding="8,3" HorizontalAlignment="Left">
-                                        <TextBlock Text="18%" FontSize="11" FontWeight="SemiBold" Foreground="#8C6239" />
-                                    </Border>
-                                    <TextBlock Grid.Column="4" Text="Sửa · Xóa" FontSize="11" FontWeight="SemiBold" Foreground="#8C6D46" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Grid>
-                            </Border>
-                        </StackPanel>
-
-                        <!-- Quick Edit Form -->
-                        <Border Classes="elevated" Padding="14">
+                        <!-- Quick Edit Form (Manager only) -->
+                        <Border x:Name="ServiceEditorPanel" Classes="elevated" Padding="14">
                             <StackPanel Spacing="10">
-                                <TextBlock Text="Chỉnh sửa nhanh dịch vụ đang chọn"
-                                           FontFamily="Georgia, Times New Roman, serif"
-                                           FontSize="15" FontWeight="Bold" />
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="Tên dịch vụ" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
-                                    <TextBox Classes="input" Text="Chăm sóc da mặt chuyên sâu" />
-                                </StackPanel>
-                                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock x:Name="TxtServiceFormTitle" Text="Chỉnh sửa nhanh dịch vụ đang chọn"
+                                               FontFamily="Georgia, Times New Roman, serif"
+                                               FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
+                                    <Button Grid.Column="1" Classes="secondary" Content="Làm mới" Padding="10,4" FontSize="11" Click="OnNewServiceClick" />
+                                </Grid>
+                                <Grid ColumnDefinitions="1.5*,*" ColumnSpacing="10">
                                     <StackPanel Grid.Column="0" Spacing="4">
-                                        <TextBlock Text="Giá dịch vụ (VNĐ)" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
-                                        <TextBox Classes="input" Text="850000" />
+                                        <TextBlock Text="Tên dịch vụ" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                                        <TextBox x:Name="TxtServiceName" Classes="input" PlaceholderText="Nhập tên dịch vụ..." />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Spacing="4">
-                                        <TextBlock Text="Tỷ lệ hoa hồng (%)" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
-                                        <TextBox Classes="input" Text="20" />
+                                        <TextBlock Text="Nhóm dịch vụ" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                                        <ComboBox x:Name="CmbServiceCategory" HorizontalAlignment="Stretch" CornerRadius="10" />
                                     </StackPanel>
                                 </Grid>
+                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                                    <StackPanel Grid.Column="0" Spacing="4">
+                                        <TextBlock Text="Thời gian (phút)" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                                        <TextBox x:Name="TxtServiceDuration" Classes="input" PlaceholderText="60" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="4">
+                                        <TextBlock Text="Giá dịch vụ (VNĐ)" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                                        <TextBox x:Name="TxtServicePrice" Classes="input" PlaceholderText="650000" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="4">
+                                        <TextBlock Text="Hoa hồng (%)" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                                        <TextBox x:Name="TxtServiceCommission" Classes="input" PlaceholderText="20" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Border x:Name="ServiceStatusBanner" IsVisible="False" CornerRadius="8" Padding="10,8">
+                                    <TextBlock x:Name="TxtServiceStatus" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                </Border>
+
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
-                                    <Button Background="#FBECEB" Foreground="#B9382C" CornerRadius="10" Padding="14,8" Content="Xóa dịch vụ" FontSize="12" FontWeight="SemiBold" />
-                                    <Button Classes="primary" Content="Lưu dịch vụ" Padding="16,8" FontSize="12" />
+                                    <Button x:Name="BtnDeleteService" Background="#FBECEB" Foreground="#B9382C" CornerRadius="10" Padding="14,8" Content="Xóa dịch vụ" FontSize="12" FontWeight="SemiBold" Click="OnDeleteServiceClick" />
+                                    <Button Classes="primary" Content="Lưu dịch vụ" Padding="16,8" FontSize="12" Click="OnSaveServiceClick" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -155,103 +116,89 @@
                 <Border Grid.Column="1" Classes="card" Padding="20">
                     <StackPanel Spacing="14">
                         <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Text="Đội ngũ nhân viên &amp; Hoa hồng"
+                            <TextBlock x:Name="TxtStaffPanelTitle" Text="Đội ngũ nhân viên &amp; Hoa hồng"
                                        FontFamily="Georgia, Times New Roman, serif"
                                        FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
-                            <Button Grid.Column="1" Classes="primary" Content="+ Thêm nhân viên" Padding="12,6" FontSize="12" />
+                            <Button x:Name="BtnAddStaff" Grid.Column="1" Classes="primary" Content="+ Thêm nhân viên" Padding="12,6" FontSize="12" Click="OnNewStaffClick" />
                         </Grid>
 
                         <Border Classes="elevated" Padding="12,8">
-                            <Grid ColumnDefinitions="1.3*,1.1*,56,104,76">
-                                <TextBlock Grid.Column="0" Text="NHÂN VIÊN" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
-                                <TextBlock Grid.Column="1" Text="CHUYÊN MÔN" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
-                                <TextBlock Grid.Column="2" Text="LƯỢT" FontSize="10" FontWeight="Bold" Foreground="#9A9288" HorizontalAlignment="Center" />
-                                <TextBlock Grid.Column="3" Text="HOA HỒNG" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
-                                <TextBlock Grid.Column="4" Text="TRẠNG THÁI" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
+                            <Grid ColumnDefinitions="1.3*,1.1*,56,104,84">
+                                <TextBlock x:Name="HdrStaffName" Grid.Column="0" Text="NHÂN VIÊN" FontSize="10" FontWeight="Bold" Foreground="#9A9288" Cursor="Hand" Tag="Name" PointerPressed="OnSortStaffPressed" />
+                                <TextBlock x:Name="HdrStaffSpecialty" Grid.Column="1" Text="CHUYÊN MÔN" FontSize="10" FontWeight="Bold" Foreground="#9A9288" Cursor="Hand" Tag="Specialty" PointerPressed="OnSortStaffPressed" />
+                                <TextBlock x:Name="HdrStaffCount" Grid.Column="2" Text="LƯỢT" FontSize="10" FontWeight="Bold" Foreground="#9A9288" HorizontalAlignment="Center" Cursor="Hand" Tag="Count" PointerPressed="OnSortStaffPressed" />
+                                <TextBlock x:Name="TxtStaffColCommission" Grid.Column="3" Text="HOA HỒNG" FontSize="10" FontWeight="Bold" Foreground="#9A9288" Cursor="Hand" Tag="Commission" PointerPressed="OnSortStaffPressed" />
+                                <TextBlock x:Name="HdrStaffStatus" Grid.Column="4" Text="TRẠNG THÁI" FontSize="10" FontWeight="Bold" Foreground="#9A9288" Cursor="Hand" Tag="Status" PointerPressed="OnSortStaffPressed" />
                             </Grid>
                         </Border>
 
-                        <StackPanel Spacing="6">
-                            <Border Background="#F4ECE0" BorderBrush="#B08D57" BorderThickness="1" CornerRadius="8" Padding="12,11">
-                                <Grid ColumnDefinitions="1.3*,1.1*,56,104,76">
-                                    <TextBlock Grid.Column="0" Text="Trần Bảo Ngọc" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="Chuyên viên Da" FontSize="12" Foreground="#6B655E" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="28" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="3" Text="4.850.000 ₫" FontSize="12" FontWeight="Bold" Foreground="#8C6D46" VerticalAlignment="Center" />
-                                    <Border Grid.Column="4" Background="#EAF4EC" CornerRadius="10" Padding="7,3" HorizontalAlignment="Left">
-                                        <TextBlock Text="Đang rảnh" FontSize="10" FontWeight="SemiBold" Foreground="#2E6F40" />
-                                    </Border>
-                                </Grid>
-                            </Border>
-
-                            <Border Padding="12,11" BorderBrush="#E6DFD5" BorderThickness="0,0,0,1">
-                                <Grid ColumnDefinitions="1.3*,1.1*,56,104,76">
-                                    <TextBlock Grid.Column="0" Text="Lê Thu Hà" FontSize="12" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="Gội dưỡng sinh" FontSize="12" Foreground="#6B655E" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="34" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="3" Text="3.120.000 ₫" FontSize="12" FontWeight="SemiBold" Foreground="#8C6D46" VerticalAlignment="Center" />
-                                    <Border Grid.Column="4" Background="#FDF3E3" CornerRadius="10" Padding="7,3" HorizontalAlignment="Left">
-                                        <TextBlock Text="Đang làm" FontSize="10" FontWeight="SemiBold" Foreground="#9A6B2F" />
-                                    </Border>
-                                </Grid>
-                            </Border>
-
-                            <Border Padding="12,11" BorderBrush="#E6DFD5" BorderThickness="0,0,0,1">
-                                <Grid ColumnDefinitions="1.3*,1.1*,56,104,76">
-                                    <TextBlock Grid.Column="0" Text="Phạm Gia Hân" FontSize="12" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="Trị liệu Body" FontSize="12" Foreground="#6B655E" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="25" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="3" Text="3.900.000 ₫" FontSize="12" FontWeight="SemiBold" Foreground="#8C6D46" VerticalAlignment="Center" />
-                                    <Border Grid.Column="4" Background="#FDF3E3" CornerRadius="10" Padding="7,3" HorizontalAlignment="Left">
-                                        <TextBlock Text="Đang làm" FontSize="10" FontWeight="SemiBold" Foreground="#9A6B2F" />
-                                    </Border>
-                                </Grid>
-                            </Border>
-
-                            <Border Padding="12,11">
-                                <Grid ColumnDefinitions="1.3*,1.1*,56,104,76">
-                                    <TextBlock Grid.Column="0" Text="Nguyễn Khánh Linh" FontSize="12" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="Tạo mẫu tóc" FontSize="12" Foreground="#6B655E" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="22" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="3" Text="2.640.000 ₫" FontSize="12" FontWeight="SemiBold" Foreground="#8C6D46" VerticalAlignment="Center" />
-                                    <Border Grid.Column="4" Background="#EAF4EC" CornerRadius="10" Padding="7,3" HorizontalAlignment="Left">
-                                        <TextBlock Text="Đang rảnh" FontSize="10" FontWeight="SemiBold" Foreground="#2E6F40" />
-                                    </Border>
-                                </Grid>
-                            </Border>
-                        </StackPanel>
+                        <StackPanel x:Name="StaffListPanel" Spacing="6" />
 
                         <!-- Staff Detail Card -->
-                        <Border Classes="elevated" Padding="16">
+                        <Border x:Name="StaffDetailCard" Classes="elevated" Padding="16">
                             <StackPanel Spacing="12">
                                 <StackPanel Orientation="Horizontal" Spacing="12">
                                     <Border Width="48" Height="48" CornerRadius="24" Background="#1F1D1B">
-                                        <TextBlock Text="BN" FontFamily="Georgia, Times New Roman, serif" FontSize="16" FontWeight="Bold" Foreground="#B08D57" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="TxtStaffInitials" Text="BN" FontFamily="Georgia, Times New Roman, serif" FontSize="16" FontWeight="Bold" Foreground="#B08D57" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
                                     <StackPanel VerticalAlignment="Center" Spacing="2">
-                                        <TextBlock Text="Trần Bảo Ngọc" FontFamily="Georgia, Times New Roman, serif" FontSize="17" FontWeight="Bold" />
-                                        <TextBlock Text="Chuyên viên Chăm sóc Da · SĐT: 0912 334 556" FontSize="12" Foreground="#6B655E" />
+                                        <TextBlock x:Name="TxtSelectedStaffName" Text="Chọn nhân viên" FontFamily="Georgia, Times New Roman, serif" FontSize="17" FontWeight="Bold" />
+                                        <TextBlock x:Name="TxtSelectedStaffSub" Text="Chuyên môn · SĐT" FontSize="12" Foreground="#6B655E" />
                                     </StackPanel>
                                 </StackPanel>
 
                                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                                     <Border Grid.Column="0" Classes="card" Padding="12" CornerRadius="10">
                                         <StackPanel Spacing="2">
-                                            <TextBlock Text="SỐ LƯỢT PHỤC VỤ THÁNG" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
-                                            <TextBlock Text="28 lượt" FontFamily="Georgia, Times New Roman, serif" FontSize="19" FontWeight="Bold" />
+                                            <TextBlock Text="SỐ LƯỢT PHỤC VỤ" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
+                                            <TextBlock x:Name="TxtSelectedStaffCount" Text="0 lượt" FontFamily="Georgia, Times New Roman, serif" FontSize="19" FontWeight="Bold" />
                                         </StackPanel>
                                     </Border>
-                                    <Border Grid.Column="1" Classes="card" Padding="12" CornerRadius="10">
+                                    <Border x:Name="CardStaffCommissionDetail" Grid.Column="1" Classes="card" Padding="12" CornerRadius="10">
                                         <StackPanel Spacing="2">
                                             <TextBlock Text="TỔNG HOA HỒNG TÍCH LŨY" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
-                                            <TextBlock Text="4.850.000 ₫" FontFamily="Georgia, Times New Roman, serif" FontSize="19" FontWeight="Bold" Foreground="#8C6D46" />
+                                            <TextBlock x:Name="TxtSelectedStaffCommission" Text="0 ₫" FontFamily="Georgia, Times New Roman, serif" FontSize="19" FontWeight="Bold" Foreground="#8C6D46" />
                                         </StackPanel>
                                     </Border>
                                 </Grid>
 
+                                <Border x:Name="StaffStatusBanner" IsVisible="False" CornerRadius="8" Padding="10,8">
+                                    <TextBlock x:Name="TxtStaffStatusMsg" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                </Border>
+
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
-                                    <Button Classes="secondary" Foreground="#B9382C" Content="Xóa nhân viên" Padding="14,8" FontSize="12" />
-                                    <Button Classes="primary" Content="Chỉnh sửa thông tin" Padding="16,8" FontSize="12" />
+                                    <Button x:Name="BtnToggleStaffStatus" Classes="secondary" Content="Đổi trạng thái ca" Padding="14,8" FontSize="12" Click="OnToggleStaffStatusClick" />
+                                    <Button x:Name="BtnDeleteStaff" Classes="secondary" Foreground="#B9382C" Content="Xóa nhân viên" Padding="14,8" FontSize="12" Click="OnDeleteStaffClick" />
+                                    <Button x:Name="BtnEditStaff" Classes="primary" Content="Chỉnh sửa thông tin" Padding="16,8" FontSize="12" Click="OnOpenEditStaffClick" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Staff Form (Manager only, when adding/editing staff) -->
+                        <Border x:Name="StaffEditorPanel" IsVisible="False" Classes="elevated" Padding="16">
+                            <StackPanel Spacing="10">
+                                <TextBlock x:Name="TxtStaffFormTitle" Text="Thêm nhân viên mới" FontFamily="Georgia, Times New Roman, serif" FontSize="15" FontWeight="Bold" />
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Họ và tên" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                                    <TextBox x:Name="TxtStaffNameInput" Classes="input" PlaceholderText="Ví dụ: Trần Bảo Ngọc" />
+                                </StackPanel>
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                    <StackPanel Grid.Column="0" Spacing="4">
+                                        <TextBlock Text="Chuyên môn" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                                        <TextBox x:Name="TxtStaffSpecialtyInput" Classes="input" PlaceholderText="Chuyên viên Da" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="4">
+                                        <TextBlock Text="Số điện thoại" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                                        <TextBox x:Name="TxtStaffPhoneInput" Classes="input" PlaceholderText="0912 334 556" />
+                                    </StackPanel>
+                                </Grid>
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Trạng thái làm việc" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
+                                    <ComboBox x:Name="CmbStaffStatus" HorizontalAlignment="Stretch" CornerRadius="10" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+                                    <Button Classes="secondary" Content="Hủy" Padding="14,8" FontSize="12" Click="OnCancelStaffFormClick" />
+                                    <Button Classes="primary" Content="Lưu nhân viên" Padding="16,8" FontSize="12" Click="OnSaveStaffClick" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>

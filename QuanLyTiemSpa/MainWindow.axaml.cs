@@ -21,6 +21,11 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         TxtTodayDate.Text = $"Hôm nay · {DateTime.Now:dd/MM/yyyy}";
+
+        _appointmentsView.DataChanged += SyncAllViews;
+        _servicesStaffView.DataChanged += SyncAllViews;
+        _loyaltyView.DataChanged += SyncAllViews;
+
         ApplySessionHeader();
 
         if (AppSession.IsAdmin)
@@ -31,6 +36,13 @@ public partial class MainWindow : Window
         {
             ShowAppointments();
         }
+    }
+
+    private void SyncAllViews()
+    {
+        _appointmentsView.RefreshData();
+        _servicesStaffView.RefreshData();
+        _loyaltyView.RefreshData();
     }
 
     private void ApplySessionHeader()
@@ -64,15 +76,40 @@ public partial class MainWindow : Window
 
     private void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
     {
-        if (MainContent.Content == _adminUsersView && _adminUsersView != null)
+        var keyword = TxtSearch.Text;
+        if (MainContent.Content == _appointmentsView)
         {
-            _adminUsersView.ApplySearch(TxtSearch.Text);
+            _appointmentsView.ApplySearch(keyword);
+        }
+        else if (MainContent.Content == _servicesStaffView)
+        {
+            _servicesStaffView.ApplySearch(keyword);
+        }
+        else if (MainContent.Content == _loyaltyView)
+        {
+            _loyaltyView.ApplySearch(keyword);
+        }
+        else if (MainContent.Content == _adminUsersView && _adminUsersView != null)
+        {
+            _adminUsersView.ApplySearch(keyword);
         }
     }
 
     private void OnPrimaryActionClick(object? sender, RoutedEventArgs e)
     {
-        if (MainContent.Content == _adminUsersView && _adminUsersView != null)
+        if (MainContent.Content == _appointmentsView)
+        {
+            _appointmentsView.OpenCreateMode();
+        }
+        else if (MainContent.Content == _servicesStaffView)
+        {
+            _servicesStaffView.OpenNewServiceMode();
+        }
+        else if (MainContent.Content == _loyaltyView)
+        {
+            _loyaltyView.OpenCreateCustomerMode();
+        }
+        else if (MainContent.Content == _adminUsersView && _adminUsersView != null)
         {
             _adminUsersView.StartNewUserForm();
         }
@@ -92,34 +129,42 @@ public partial class MainWindow : Window
 
     private void ShowAppointments()
     {
+        _appointmentsView.RefreshData();
         MainContent.Content = _appointmentsView;
         TxtPageTitle.Text = "Lịch hẹn & Thanh toán";
         TxtPageSubtitle.Text = "Điều phối lịch hẹn, chỉ định kỹ thuật viên và tính điểm – hoa hồng";
         TxtSearch.Text = string.Empty;
         TxtSearch.PlaceholderText = "Tìm tên khách, SĐT, mã lịch...";
         BtnPrimaryAction.Content = "+ Tạo lịch hẹn";
+        BtnPrimaryAction.IsVisible = AppSession.IsManager || AppSession.IsReceptionist;
         SetActiveNav(BtnNavAppointments);
     }
 
     private void ShowServicesStaff()
     {
+        _servicesStaffView.RefreshData();
         MainContent.Content = _servicesStaffView;
         TxtPageTitle.Text = "Dịch vụ & Nhân viên";
-        TxtPageSubtitle.Text = "Thiết lập bảng giá, tỷ lệ % hoa hồng và theo dõi thu nhập nhân viên";
+        TxtPageSubtitle.Text = AppSession.IsManager
+            ? "Thiết lập bảng giá, tỷ lệ % hoa hồng và theo dõi thu nhập nhân viên"
+            : "Tra cứu bảng giá dịch vụ và điều phối ca làm việc nhân viên";
         TxtSearch.Text = string.Empty;
         TxtSearch.PlaceholderText = "Tìm tên dịch vụ, nhân viên...";
         BtnPrimaryAction.Content = "+ Thêm dịch vụ";
+        BtnPrimaryAction.IsVisible = AppSession.IsManager;
         SetActiveNav(BtnNavServicesStaff);
     }
 
     private void ShowLoyalty()
     {
+        _loyaltyView.RefreshData();
         MainContent.Content = _loyaltyView;
         TxtPageTitle.Text = "Khách hàng thân thiết";
         TxtPageSubtitle.Text = "Theo dõi hạng thành viên, điểm tích lũy và lịch sử quy đổi ưu đãi";
         TxtSearch.Text = string.Empty;
         TxtSearch.PlaceholderText = "Tìm tên hội viên, số điện thoại...";
         BtnPrimaryAction.Content = "+ Thêm khách hàng";
+        BtnPrimaryAction.IsVisible = AppSession.IsManager || AppSession.IsReceptionist;
         SetActiveNav(BtnNavLoyalty);
     }
 
@@ -132,6 +177,7 @@ public partial class MainWindow : Window
         TxtSearch.Text = string.Empty;
         TxtSearch.PlaceholderText = "Tìm username, họ tên, vai trò...";
         BtnPrimaryAction.Content = "+ Tạo tài khoản";
+        BtnPrimaryAction.IsVisible = AppSession.CanManageAccounts;
         SetActiveNav(BtnNavAdminUsers);
     }
 

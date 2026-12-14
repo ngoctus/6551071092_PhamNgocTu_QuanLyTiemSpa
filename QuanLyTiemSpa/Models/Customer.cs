@@ -45,3 +45,21 @@ public class PointTransaction
     public string PointsDeltaDisplay => PointsDelta >= 0 ? $"+{PointsDelta:N0} điểm".Replace(',', '.') : $"{PointsDelta:N0} điểm".Replace(',', '.');
     public string DateDisplay => CreatedAt.ToString("dd/MM/yyyy");
 }
+
+/// <summary>
+/// Voucher ưu đãi khách hàng đã đổi từ điểm tích lũy và có thể áp dụng khi thanh toán.
+/// </summary>
+public class CustomerVoucher
+{
+    public int Id { get; set; }
+    public int CustomerId { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public decimal DiscountAmount { get; set; }
+    public int PointsCost { get; set; }
+    public bool IsUsed { get; set; }
+    public int? UsedAppointmentId { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public DateTime? UsedAt { get; set; }
+
+    public string FormattedDiscount => $"{DiscountAmount:N0} ₫".Replace(',', '.');
+}
