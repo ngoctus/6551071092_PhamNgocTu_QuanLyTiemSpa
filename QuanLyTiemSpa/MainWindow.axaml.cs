@@ -2,8 +2,10 @@ using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Threading;
 using QuanLyTiemSpa.Data;
 using QuanLyTiemSpa.Models;
 using QuanLyTiemSpa.Views;
@@ -16,6 +18,7 @@ public partial class MainWindow : Window
     private readonly ServicesStaffView _servicesStaffView = new();
     private readonly LoyaltyView _loyaltyView = new();
     private AdminUsersView? _adminUsersView;
+    private DispatcherTimer? _toastTimer;
 
     public MainWindow()
     {
@@ -25,6 +28,10 @@ public partial class MainWindow : Window
         _appointmentsView.DataChanged += SyncAllViews;
         _servicesStaffView.DataChanged += SyncAllViews;
         _loyaltyView.DataChanged += SyncAllViews;
+
+        _appointmentsView.NotifyToast += ShowToast;
+        _servicesStaffView.NotifyToast += ShowToast;
+        _loyaltyView.NotifyToast += ShowToast;
 
         ApplySessionHeader();
 
@@ -36,6 +43,30 @@ public partial class MainWindow : Window
         {
             ShowAppointments();
         }
+    }
+
+    public void ShowToast(bool success, string message)
+    {
+        ToastBanner.Background = Brush.Parse(success ? "#EAF4EC" : "#FBECEB");
+        ToastBanner.BorderBrush = Brush.Parse(success ? "#B8D8C0" : "#E5B7B2");
+        TxtToastMessage.Foreground = Brush.Parse(success ? "#2E6F40" : "#B9382C");
+        TxtToastMessage.Text = message;
+        ToastBanner.IsVisible = true;
+
+        _toastTimer?.Stop();
+        _toastTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.5) };
+        _toastTimer.Tick += (_, _) =>
+        {
+            ToastBanner.IsVisible = false;
+            _toastTimer?.Stop();
+        };
+        _toastTimer.Start();
+    }
+
+    private void OnDismissToastPressed(object? sender, PointerPressedEventArgs e)
+    {
+        ToastBanner.IsVisible = false;
+        _toastTimer?.Stop();
     }
 
     private void SyncAllViews()
@@ -170,7 +201,11 @@ public partial class MainWindow : Window
 
     private void ShowAdminUsers()
     {
-        _adminUsersView ??= new AdminUsersView();
+        if (_adminUsersView == null)
+        {
+            _adminUsersView = new AdminUsersView();
+            _adminUsersView.NotifyToast += ShowToast;
+        }
         MainContent.Content = _adminUsersView;
         TxtPageTitle.Text = "Quản trị tài khoản & Hệ thống";
         TxtPageSubtitle.Text = "Cấp tài khoản đăng nhập nội bộ, phân vai trò và kiểm tra cơ sở dữ liệu";

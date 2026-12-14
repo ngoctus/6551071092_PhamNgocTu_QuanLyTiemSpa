@@ -30,6 +30,14 @@
             <Setter Property="FontSize" Value="13" />
             <Setter Property="Cursor" Value="Hand" />
         </Style>
+        <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#34302C" />
+            <Setter Property="Foreground" Value="#FAF7F2" />
+        </Style>
+        <Style Selector="Button.primary:disabled /template/ ContentPresenter">
+            <Setter Property="Background" Value="#CFC8BE" />
+            <Setter Property="Foreground" Value="#6B655E" />
+        </Style>
 
         <Style Selector="Button.secondary">
             <Setter Property="Background" Value="#F3EDE4" />
@@ -42,16 +50,28 @@
             <Setter Property="FontSize" Value="13" />
             <Setter Property="Cursor" Value="Hand" />
         </Style>
+        <Style Selector="Button.secondary:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#E8DFD2" />
+            <Setter Property="Foreground" Value="#1F1D1B" />
+        </Style>
+        <Style Selector="Button.secondary:disabled /template/ ContentPresenter">
+            <Setter Property="Opacity" Value="0.6" />
+        </Style>
 
         <Style Selector="Button.nav">
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="#6B655E" />
+            <Setter Property="Foreground" Value="#3D3832" />
             <Setter Property="CornerRadius" Value="10" />
             <Setter Property="Padding" Value="16,12" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Left" />
             <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.nav:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#E8DFD2" />
+            <Setter Property="Foreground" Value="#1F1D1B" />
         </Style>
 
         <Style Selector="Button.navActive">
@@ -64,6 +84,10 @@
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.navActive:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#2D2926" />
+            <Setter Property="Foreground" Value="#FAF7F2" />
         </Style>
 
         <Style Selector="TextBox.input">

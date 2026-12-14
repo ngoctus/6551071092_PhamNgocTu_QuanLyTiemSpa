@@ -24,6 +24,7 @@ public partial class LoyaltyView : UserControl
     private int _editingCustomerId;
 
     public event Action? DataChanged;
+    public event Action<bool, string>? NotifyToast;
 
     public LoyaltyView()
     {
@@ -443,9 +444,7 @@ public partial class LoyaltyView : UserControl
 
     private void ShowLoyaltyStatus(bool success, string message)
     {
-        LoyaltyStatusBanner.Background = Brush.Parse(success ? "#EAF4EC" : "#FBECEB");
-        TxtLoyaltyStatus.Foreground = Brush.Parse(success ? "#2E6F40" : "#B9382C");
-        TxtLoyaltyStatus.Text = message;
-        LoyaltyStatusBanner.IsVisible = true;
+        LoyaltyStatusBanner.IsVisible = false;
+        NotifyToast?.Invoke(success, message);
     }
 }

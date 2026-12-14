@@ -34,7 +34,7 @@
 
                     <Border Height="1" Background="#E6DFD5" />
 
-                    <TextBlock Text="QUẢN LÝ CHÍNH" FontSize="10" FontWeight="Bold" Foreground="#9A9288" Margin="8,2,0,0" />
+                    <TextBlock Text="QUẢN LÝ CHÍNH" FontSize="10" FontWeight="Bold" Foreground="#6B655E" Margin="8,2,0,0" />
 
                     <!-- Navigation Buttons -->
                     <StackPanel Spacing="6">
@@ -62,7 +62,7 @@
                 <Border Grid.Row="2" Classes="card" Padding="14">
                     <StackPanel Spacing="8">
                         <StackPanel Spacing="2">
-                            <TextBlock Text="PHIÊN ĐĂNG NHẬP" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
+                            <TextBlock Text="PHIÊN ĐĂNG NHẬP" FontSize="10" FontWeight="Bold" Foreground="#6B655E" />
                             <TextBlock x:Name="TxtCurrentUserName"
                                        Text="Lễ tân Quầy 01"
                                        FontFamily="Georgia, Times New Roman, serif"
@@ -117,6 +117,35 @@
 
             <!-- Active Screen Content -->
             <ContentControl x:Name="MainContent" Grid.Row="1" />
+
+            <!-- Non-blocking Top-Right Toast Banner -->
+            <Border x:Name="ToastBanner"
+                    Grid.Row="1"
+                    IsVisible="False"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    Margin="0,12,24,0"
+                    MaxWidth="440"
+                    CornerRadius="10"
+                    BorderThickness="1"
+                    Padding="14,10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock x:Name="TxtToastMessage"
+                               Grid.Column="0"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               TextWrapping="Wrap"
+                               VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1"
+                               Text="✕"
+                               FontSize="12"
+                               FontWeight="Bold"
+                               Foreground="#6B655E"
+                               Cursor="Hand"
+                               VerticalAlignment="Center"
+                               PointerPressed="OnDismissToastPressed" />
+                </Grid>
+            </Border>
         </Grid>
     </Grid>
 </Window>

@@ -31,6 +31,8 @@ public partial class AdminUsersView : UserControl
     private string _sortColumn = string.Empty;
     private bool _sortAscending = true;
 
+    public event Action<bool, string>? NotifyToast;
+
     public AdminUsersView()
     {
         InitializeComponent();
@@ -311,10 +313,8 @@ public partial class AdminUsersView : UserControl
 
     private void ShowStatus(bool success, string message)
     {
-        StatusBanner.Background = Brush.Parse(success ? "#EAF4EC" : "#FBECEB");
-        TxtStatusMessage.Foreground = Brush.Parse(success ? "#2E6F40" : "#B9382C");
-        TxtStatusMessage.Text = message;
-        StatusBanner.IsVisible = true;
+        StatusBanner.IsVisible = false;
+        NotifyToast?.Invoke(success, message);
     }
 
     private void HideStatus() => StatusBanner.IsVisible = false;

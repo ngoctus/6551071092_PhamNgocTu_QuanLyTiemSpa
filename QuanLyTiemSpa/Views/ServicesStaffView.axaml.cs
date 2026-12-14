@@ -30,6 +30,7 @@ public partial class ServicesStaffView : UserControl
     private int _editingStaffId;
 
     public event Action? DataChanged;
+    public event Action<bool, string>? NotifyToast;
 
     public ServicesStaffView()
     {
@@ -610,17 +611,13 @@ public partial class ServicesStaffView : UserControl
 
     private void ShowServiceStatus(bool success, string message)
     {
-        ServiceStatusBanner.Background = Brush.Parse(success ? "#EAF4EC" : "#FBECEB");
-        TxtServiceStatus.Foreground = Brush.Parse(success ? "#2E6F40" : "#B9382C");
-        TxtServiceStatus.Text = message;
-        ServiceStatusBanner.IsVisible = true;
+        ServiceStatusBanner.IsVisible = false;
+        NotifyToast?.Invoke(success, message);
     }
 
     private void ShowStaffStatus(bool success, string message)
     {
-        StaffStatusBanner.Background = Brush.Parse(success ? "#EAF4EC" : "#FBECEB");
-        TxtStaffStatusMsg.Foreground = Brush.Parse(success ? "#2E6F40" : "#B9382C");
-        TxtStaffStatusMsg.Text = message;
-        StaffStatusBanner.IsVisible = true;
+        StaffStatusBanner.IsVisible = false;
+        NotifyToast?.Invoke(success, message);
     }
 }

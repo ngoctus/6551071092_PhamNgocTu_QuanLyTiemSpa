@@ -48,6 +48,7 @@ public partial class AppointmentsView : UserControl
     private readonly List<DraftLine> _draftItems = [];
 
     public event Action? DataChanged;
+    public event Action<bool, string>? NotifyToast;
 
     public AppointmentsView()
     {
@@ -821,10 +822,8 @@ public partial class AppointmentsView : UserControl
 
     private void ShowCheckoutStatus(bool success, string message)
     {
-        CheckoutStatusBanner.Background = Brush.Parse(success ? "#EAF4EC" : "#FBECEB");
-        TxtCheckoutStatus.Foreground = Brush.Parse(success ? "#2E6F40" : "#B9382C");
-        TxtCheckoutStatus.Text = message;
-        CheckoutStatusBanner.IsVisible = true;
+        CheckoutStatusBanner.IsVisible = false;
+        NotifyToast?.Invoke(success, message);
     }
 
     private void ShowCreateStatus(bool success, string message)
