@@ -1,0 +1,930 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Microsoft.Data.Sqlite;
+using QuanLyTiemSpa.Models;
+
+namespace QuanLyTiemSpa.Data;
+
+/// <summary>
+/// Lớp truy cập dữ liệu SQLite cho toàn bộ nghiệp vụ của Aura Spa.
+/// </summary>
+public class SpaRepository
+{
+    public const int RedeemPointsRequired = 500;
+    public const decimal RedeemDiscountAmount = 100_000m;
+    public const decimal EarnPointPerAmount = 10_000m;
+
+    private readonly string? _dbPath;
+
+    public SpaRepository(string? dbPath = null)
+    {
+        _dbPath = dbPath;
+    }
+
+    private SqliteConnection OpenConnection() => DatabaseInitializer.CreateConnection(_dbPath);
+
+    // =========================================================================
+    // 1. ĐĂNG NHẬP & QUẢN LÝ TÀI KHOẢN (Admin IT)
+    // =========================================================================
+
+    public UserAccount? Authenticate(string username, string password)
+    {
+        using var conn = OpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT Id, Username, PasswordHash, FullName, Role, StaffId, IsActive, CreatedAt
+            FROM Users
+            WHERE Username = @username AND IsActive = 1
+            LIMIT 1;
+            """;
+        cmd.Parameters.AddWithValue("@username", username.Trim());
+
+        using var reader = cmd.ExecuteReader();
+        if (!reader.Read()) return null;
+
+        var user = ReadUser(reader);
+        return PasswordHasher.Verify(password, user.PasswordHash) ? user : null;
+    }
+
+    public List<UserAccount> GetUsers()
+    {
+        using var conn = OpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT Id, Username, PasswordHash, FullName, Role, StaffId, IsActive, CreatedAt
+            FROM Users
+            ORDER BY Role ASC, Id ASC;
+            """;
+        using var reader = cmd.ExecuteReader();
+        var list = new List<UserAccount>();
+        while (reader.Read())
+        {
+            list.Add(ReadUser(reader));
+        }
+        return list;
+    }
+
+    public (bool Success, string Message) SaveUser(UserAccount user, string? plainPassword = null)
+    {
+        if (string.IsNullOrWhiteSpace(user.Username) || string.IsNullOrWhiteSpace(user.FullName))
+            return (false, "Tên đăng nhập và họ tên không được để trống.");
+
+        using var conn = OpenConnection();
+        try
+        {
+            if (user.Id == 0)
+            {
+                if (string.IsNullOrWhiteSpace(plainPassword) || plainPassword.Length < 4)
+                    return (false, "Mật khẩu tạo mới phải có ít nhất 4 ký tự.");
+
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = """
+                    INSERT INTO Users (Username, PasswordHash, FullName, Role, StaffId, IsActive, CreatedAt)
+                    VALUES (@username, @hash, @fullName, @role, @staffId, @isActive, @createdAt);
+                    """;
+                cmd.Parameters.AddWithValue("@username", user.Username.Trim());
+                cmd.Parameters.AddWithValue("@hash", PasswordHasher.Hash(plainPassword));
+                cmd.Parameters.AddWithValue("@fullName", user.FullName.Trim());
+                cmd.Parameters.AddWithValue("@role", (int)user.Role);
+                cmd.Parameters.AddWithValue("@staffId", (object?)user.StaffId ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@isActive", user.IsActive ? 1 : 0);
+                cmd.Parameters.AddWithValue("@createdAt", DateTime.Now.ToString("O"));
+                cmd.ExecuteNonQuery();
+                return (true, "Đã tạo tài khoản mới.");
+            }
+            else
+            {
+                using var cmd = conn.CreateCommand();
+                var updatePass = !string.IsNullOrWhiteSpace(plainPassword);
+                cmd.CommandText = updatePass
+                    ? """
+                      UPDATE Users
+                      SET FullName = @fullName, Role = @role, StaffId = @staffId, IsActive = @isActive, PasswordHash = @hash
+                      WHERE Id = @id;
+                      """
+                    : """
+                      UPDATE Users
+                      SET FullName = @fullName, Role = @role, StaffId = @staffId, IsActive = @isActive
+                      WHERE Id = @id;
+                      """;
+                cmd.Parameters.AddWithValue("@id", user.Id);
+                cmd.Parameters.AddWithValue("@fullName", user.FullName.Trim());
+                cmd.Parameters.AddWithValue("@role", (int)user.Role);
+                cmd.Parameters.AddWithValue("@staffId", (object?)user.StaffId ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@isActive", user.IsActive ? 1 : 0);
+                if (updatePass)
+                {
+                    cmd.Parameters.AddWithValue("@hash", PasswordHasher.Hash(plainPassword!));
+                }
+                cmd.ExecuteNonQuery();
+                return (true, "Đã cập nhật tài khoản.");
+            }
+        }
+        catch (SqliteException ex) when (ex.SqliteErrorCode == 19)
+        {
+            return (false, "Tên đăng nhập đã tồn tại.");
+        }
+    }
+
+    // =========================================================================
+    // 2. DỊCH VỤ
+    // =========================================================================
+
+    public List<ServiceItem> GetServices(string? category = null, string? search = null)
+    {
+        using var conn = OpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT Id, Name, Category, DurationMinutes, Price, CommissionPercent, IsActive
+            FROM Services
+            WHERE IsActive = 1
+            ORDER BY Id ASC;
+            """;
+
+        using var reader = cmd.ExecuteReader();
+        var list = new List<ServiceItem>();
+        while (reader.Read())
+        {
+            list.Add(new ServiceItem
+            {
+                Id = reader.GetInt32(0),
+                Name = reader.GetString(1),
+                Category = reader.GetString(2),
+                DurationMinutes = reader.GetInt32(3),
+                Price = Convert.ToDecimal(reader.GetDouble(4)),
+                CommissionPercent = Convert.ToDecimal(reader.GetDouble(5)),
+                IsActive = reader.GetInt32(6) == 1
+            });
+        }
+
+        if (!string.IsNullOrWhiteSpace(category) && category != "Tất cả")
+        {
+            list = list.Where(s => string.Equals(s.Category, category, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var kw = search.Trim();
+            list = list.Where(s =>
+                s.Name.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                s.Category.Contains(kw, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+
+        return list;
+    }
+
+    public (bool Success, string Message) SaveService(ServiceItem service)
+    {
+        if (string.IsNullOrWhiteSpace(service.Name))
+            return (false, "Tên dịch vụ không được để trống.");
+        if (service.DurationMinutes <= 0)
+            return (false, "Thời lượng dịch vụ phải lớn hơn 0 phút.");
+        if (service.Price < 0)
+            return (false, "Giá dịch vụ không hợp lệ.");
+        if (service.CommissionPercent is < 0 or > 100)
+            return (false, "Tỷ lệ hoa hồng phải từ 0% đến 100%.");
+
+        using var conn = OpenConnection();
+        using var cmd = conn.CreateCommand();
+
+        if (service.Id == 0)
+        {
+            cmd.CommandText = """
+                INSERT INTO Services (Name, Category, DurationMinutes, Price, CommissionPercent, IsActive)
+                VALUES (@name, @cat, @dur, @price, @comm, 1);
+                """;
+        }
+        else
+        {
+            cmd.CommandText = """
+                UPDATE Services
+                SET Name = @name, Category = @cat, DurationMinutes = @dur, Price = @price, CommissionPercent = @comm
+                WHERE Id = @id;
+                """;
+            cmd.Parameters.AddWithValue("@id", service.Id);
+        }
+
+        cmd.Parameters.AddWithValue("@name", service.Name.Trim());
+        cmd.Parameters.AddWithValue("@cat", service.Category.Trim());
+        cmd.Parameters.AddWithValue("@dur", service.DurationMinutes);
+        cmd.Parameters.AddWithValue("@price", (double)service.Price);
+        cmd.Parameters.AddWithValue("@comm", (double)service.CommissionPercent);
+        cmd.ExecuteNonQuery();
+
+        return (true, service.Id == 0 ? "Đã thêm dịch vụ mới." : "Đã lưu thay đổi dịch vụ.");
+    }
+
+    public (bool Success, string Message) DeleteService(int serviceId)
+    {
+        using var conn = OpenConnection();
+        using var checkCmd = conn.CreateCommand();
+        checkCmd.CommandText = "SELECT COUNT(*) FROM AppointmentDetails WHERE ServiceId = @id;";
+        checkCmd.Parameters.AddWithValue("@id", serviceId);
+        var usedCount = Convert.ToInt32(checkCmd.ExecuteScalar());
+
+        using var cmd = conn.CreateCommand();
+        cmd.Parameters.AddWithValue("@id", serviceId);
+        if (usedCount > 0)
+        {
+            cmd.CommandText = "UPDATE Services SET IsActive = 0 WHERE Id = @id;";
+            cmd.ExecuteNonQuery();
+            return (true, "Đã ngừng kinh doanh dịch vụ (lịch sử hóa đơn cũ vẫn được giữ nguyên).");
+        }
+
+        cmd.CommandText = "DELETE FROM Services WHERE Id = @id;";
+        cmd.ExecuteNonQuery();
+        return (true, "Đã xóa dịch vụ.");
+    }
+
+    // =========================================================================
+    // 3. NHÂN VIÊN & HOA HỒNG
+    // =========================================================================
+
+    public List<StaffMember> GetStaff(string? search = null)
+    {
+        using var conn = OpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT Id, FullName, Specialty, Phone, Status, ServiceCount, TotalCommission, IsActive
+            FROM Staff
+            WHERE IsActive = 1
+            ORDER BY Id ASC;
+            """;
+
+        using var reader = cmd.ExecuteReader();
+        var list = new List<StaffMember>();
+        while (reader.Read())
+        {
+            list.Add(new StaffMember
+            {
+                Id = reader.GetInt32(0),
+                FullName = reader.GetString(1),
+                Specialty = reader.GetString(2),
+                Phone = reader.GetString(3),
+                Status = reader.GetString(4),
+                ServiceCount = reader.GetInt32(5),
+                TotalCommission = Convert.ToDecimal(reader.GetDouble(6)),
+                IsActive = reader.GetInt32(7) == 1
+            });
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var kw = search.Trim();
+            list = list.Where(s =>
+                s.FullName.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                s.Specialty.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                s.Phone.Contains(kw, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+
+        return list;
+    }
+
+    public (bool Success, string Message) SaveStaff(StaffMember staff)
+    {
+        if (string.IsNullOrWhiteSpace(staff.FullName))
+            return (false, "Họ tên nhân viên không được để trống.");
+
+        using var conn = OpenConnection();
+        using var cmd = conn.CreateCommand();
+
+        if (staff.Id == 0)
+        {
+            cmd.CommandText = """
+                INSERT INTO Staff (FullName, Specialty, Phone, Status, ServiceCount, TotalCommission, IsActive)
+                VALUES (@name, @spec, @phone, @status, 0, 0, 1);
+                """;
+        }
+        else
+        {
+            cmd.CommandText = """
+                UPDATE Staff
+                SET FullName = @name, Specialty = @spec, Phone = @phone, Status = @status
+                WHERE Id = @id;
+                """;
+            cmd.Parameters.AddWithValue("@id", staff.Id);
+        }
+
+        cmd.Parameters.AddWithValue("@name", staff.FullName.Trim());
+        cmd.Parameters.AddWithValue("@spec", staff.Specialty.Trim());
+        cmd.Parameters.AddWithValue("@phone", staff.Phone.Trim());
+        cmd.Parameters.AddWithValue("@status", staff.Status.Trim());
+        cmd.ExecuteNonQuery();
+
+        return (true, staff.Id == 0 ? "Đã thêm nhân viên mới." : "Đã cập nhật thông tin nhân viên.");
+    }
+
+    public (bool Success, string Message) DeleteStaff(int staffId)
+    {
+        using var conn = OpenConnection();
+        using var checkCmd = conn.CreateCommand();
+        checkCmd.CommandText = "SELECT COUNT(*) FROM AppointmentDetails WHERE StaffId = @id;";
+        checkCmd.Parameters.AddWithValue("@id", staffId);
+        var usedCount = Convert.ToInt32(checkCmd.ExecuteScalar());
+
+        using var cmd = conn.CreateCommand();
+        cmd.Parameters.AddWithValue("@id", staffId);
+        if (usedCount > 0)
+        {
+            cmd.CommandText = "UPDATE Staff SET IsActive = 0 WHERE Id = @id;";
+            cmd.ExecuteNonQuery();
+            return (true, "Đã chuyển nhân viên sang trạng thái nghỉ việc (giữ nguyên dữ liệu lịch cũ).");
+        }
+
+        cmd.CommandText = "DELETE FROM Staff WHERE Id = @id;";
+        cmd.ExecuteNonQuery();
+        return (true, "Đã xóa nhân viên.");
+    }
+
+    // =========================================================================
+    // 4. KHÁCH HÀNG THÂN THIẾT & TÍCH / ĐỔI ĐIỂM
+    // =========================================================================
+
+    public List<Customer> GetCustomers(string? tierFilter = null, string? search = null)
+    {
+        using var conn = OpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT Id, FullName, Phone, Points, TotalSpent, Tier, CreatedAt
+            FROM Customers
+            ORDER BY TotalSpent DESC, Id ASC;
+            """;
+
+        using var reader = cmd.ExecuteReader();
+        var list = new List<Customer>();
+        while (reader.Read())
+        {
+            list.Add(new Customer
+            {
+                Id = reader.GetInt32(0),
+                FullName = reader.GetString(1),
+                Phone = reader.GetString(2),
+                Points = reader.GetInt32(3),
+                TotalSpent = Convert.ToDecimal(reader.GetDouble(4)),
+                Tier = reader.GetString(5),
+                CreatedAt = ParseDate(reader.GetString(6))
+            });
+        }
+
+        if (!string.IsNullOrWhiteSpace(tierFilter) && tierFilter != "Tất cả")
+        {
+            list = list.Where(c => string.Equals(c.Tier, tierFilter, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var kw = search.Trim();
+            list = list.Where(c =>
+                c.FullName.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                c.Phone.Contains(kw, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+
+        return list;
+    }
+
+    public (bool Success, string Message) SaveCustomer(Customer customer)
+    {
+        if (string.IsNullOrWhiteSpace(customer.FullName) || string.IsNullOrWhiteSpace(customer.Phone))
+            return (false, "Vui lòng nhập đầy đủ tên và số điện thoại khách hàng.");
+
+        using var conn = OpenConnection();
+        try
+        {
+            using var cmd = conn.CreateCommand();
+            customer.Tier = Customer.CalculateTier(customer.TotalSpent);
+
+            if (customer.Id == 0)
+            {
+                cmd.CommandText = """
+                    INSERT INTO Customers (FullName, Phone, Points, TotalSpent, Tier, CreatedAt)
+                    VALUES (@name, @phone, @points, @spent, @tier, @createdAt);
+                    """;
+                cmd.Parameters.AddWithValue("@points", customer.Points);
+                cmd.Parameters.AddWithValue("@spent", (double)customer.TotalSpent);
+                cmd.Parameters.AddWithValue("@tier", customer.Tier);
+                cmd.Parameters.AddWithValue("@createdAt", DateTime.Now.ToString("O"));
+            }
+            else
+            {
+                cmd.CommandText = """
+                    UPDATE Customers
+                    SET FullName = @name, Phone = @phone
+                    WHERE Id = @id;
+                    """;
+                cmd.Parameters.AddWithValue("@id", customer.Id);
+            }
+
+            cmd.Parameters.AddWithValue("@name", customer.FullName.Trim());
+            cmd.Parameters.AddWithValue("@phone", customer.Phone.Trim());
+            cmd.ExecuteNonQuery();
+
+            return (true, customer.Id == 0 ? "Đã thêm khách hàng mới." : "Đã cập nhật hồ sơ khách hàng.");
+        }
+        catch (SqliteException ex) when (ex.SqliteErrorCode == 19)
+        {
+            return (false, "Số điện thoại này đã thuộc về một khách hàng khác.");
+        }
+    }
+
+    public List<PointTransaction> GetPointTransactions(int customerId)
+    {
+        using var conn = OpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT Id, CustomerId, AppointmentId, Description, PointsDelta, CreatedAt
+            FROM PointTransactions
+            WHERE CustomerId = @cid
+            ORDER BY CreatedAt DESC, Id DESC;
+            """;
+        cmd.Parameters.AddWithValue("@cid", customerId);
+
+        using var reader = cmd.ExecuteReader();
+        var list = new List<PointTransaction>();
+        while (reader.Read())
+        {
+            list.Add(new PointTransaction
+            {
+                Id = reader.GetInt32(0),
+                CustomerId = reader.GetInt32(1),
+                AppointmentId = reader.IsDBNull(2) ? null : reader.GetInt32(2),
+                Description = reader.GetString(3),
+                PointsDelta = reader.GetInt32(4),
+                CreatedAt = ParseDate(reader.GetString(5))
+            });
+        }
+        return list;
+    }
+
+    public (bool Success, string Message) RedeemRewardPoints(int customerId, int pointsCost, string rewardTitle)
+    {
+        if (pointsCost <= 0) return (false, "Số điểm quy đổi không hợp lệ.");
+
+        using var conn = OpenConnection();
+        using var tx = conn.BeginTransaction();
+
+        using var checkCmd = conn.CreateCommand();
+        checkCmd.Transaction = tx;
+        checkCmd.CommandText = "SELECT Points FROM Customers WHERE Id = @cid;";
+        checkCmd.Parameters.AddWithValue("@cid", customerId);
+        var result = checkCmd.ExecuteScalar();
+        if (result == null) return (false, "Không tìm thấy khách hàng.");
+
+        var currentPoints = Convert.ToInt32(result);
+        if (currentPoints < pointsCost)
+            return (false, $"Khách hàng mới có {currentPoints} điểm, chưa đủ {pointsCost} điểm để đổi ưu đãi.");
+
+        using var updateCmd = conn.CreateCommand();
+        updateCmd.Transaction = tx;
+        updateCmd.CommandText = "UPDATE Customers SET Points = Points - @cost WHERE Id = @cid;";
+        updateCmd.Parameters.AddWithValue("@cost", pointsCost);
+        updateCmd.Parameters.AddWithValue("@cid", customerId);
+        updateCmd.ExecuteNonQuery();
+
+        using var logCmd = conn.CreateCommand();
+        logCmd.Transaction = tx;
+        logCmd.CommandText = """
+            INSERT INTO PointTransactions (CustomerId, AppointmentId, Description, PointsDelta, CreatedAt)
+            VALUES (@cid, NULL, @desc, @delta, @now);
+            """;
+        logCmd.Parameters.AddWithValue("@cid", customerId);
+        logCmd.Parameters.AddWithValue("@desc", rewardTitle);
+        logCmd.Parameters.AddWithValue("@delta", -pointsCost);
+        logCmd.Parameters.AddWithValue("@now", DateTime.Now.ToString("O"));
+        logCmd.ExecuteNonQuery();
+
+        tx.Commit();
+        return (true, $"Đã đổi thành công \"{rewardTitle}\" (-{pointsCost} điểm).");
+    }
+
+    // =========================================================================
+    // 5. LỊCH HẸN & THANH TOÁN LIÊN THÔNG
+    // =========================================================================
+
+    public List<Appointment> GetAppointments(string? statusFilter = null, string? search = null)
+    {
+        using var conn = OpenConnection();
+        var appointments = new List<Appointment>();
+
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = """
+                SELECT a.Id, a.Code, a.CustomerId, c.FullName, c.Phone, c.Tier, c.Points,
+                       a.ScheduledAt, a.Status, a.UseRewardPoints, a.UsedPoints,
+                       a.DiscountAmount, a.SubtotalAmount, a.TotalAmount, a.TotalCommission,
+                       a.IsPaid, a.CreatedByUserId
+                FROM Appointments a
+                INNER JOIN Customers c ON c.Id = a.CustomerId
+                ORDER BY a.ScheduledAt ASC, a.Id ASC;
+                """;
+
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                appointments.Add(new Appointment
+                {
+                    Id = reader.GetInt32(0),
+                    Code = reader.GetString(1),
+                    CustomerId = reader.GetInt32(2),
+                    CustomerName = reader.GetString(3),
+                    CustomerPhone = reader.GetString(4),
+                    CustomerTier = reader.GetString(5),
+                    CustomerPoints = reader.GetInt32(6),
+                    ScheduledAt = ParseDate(reader.GetString(7)),
+                    Status = reader.GetString(8),
+                    UseRewardPoints = reader.GetInt32(9) == 1,
+                    UsedPoints = reader.GetInt32(10),
+                    DiscountAmount = Convert.ToDecimal(reader.GetDouble(11)),
+                    SubtotalAmount = Convert.ToDecimal(reader.GetDouble(12)),
+                    TotalAmount = Convert.ToDecimal(reader.GetDouble(13)),
+                    TotalCommission = Convert.ToDecimal(reader.GetDouble(14)),
+                    IsPaid = reader.GetInt32(15) == 1,
+                    CreatedByUserId = reader.IsDBNull(16) ? null : reader.GetInt32(16)
+                });
+            }
+        }
+
+        if (appointments.Count > 0)
+        {
+            var detailMap = LoadDetailsByAppointmentId(conn);
+            foreach (var appt in appointments)
+            {
+                if (detailMap.TryGetValue(appt.Id, out var details))
+                {
+                    appt.Details = details;
+                }
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(statusFilter) && statusFilter != "Tất cả")
+        {
+            appointments = appointments
+                .Where(a => string.Equals(a.Status, statusFilter, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var kw = search.Trim();
+            appointments = appointments.Where(a =>
+                a.Code.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                a.CustomerName.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                a.CustomerPhone.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                a.ServicesSummary.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                a.StaffSummary.Contains(kw, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+
+        return appointments;
+    }
+
+    public (bool Success, string Message, int AppointmentId) CreateAppointment(
+        int customerId,
+        DateTime scheduledAt,
+        List<(int ServiceId, int StaffId)> selectedItems,
+        int? createdByUserId = null)
+    {
+        if (selectedItems.Count == 0)
+            return (false, "Vui lòng chọn ít nhất 1 dịch vụ cho lịch hẹn.", 0);
+
+        using var conn = OpenConnection();
+        using var tx = conn.BeginTransaction();
+
+        var services = GetServices().ToDictionary(s => s.Id);
+        var details = new List<AppointmentDetail>();
+
+        foreach (var (serviceId, staffId) in selectedItems)
+        {
+            if (!services.TryGetValue(serviceId, out var svc))
+                return (false, "Dịch vụ được chọn không tồn tại.", 0);
+
+            var commissionAmount = Math.Round(svc.Price * svc.CommissionPercent / 100m, 0);
+            details.Add(new AppointmentDetail
+            {
+                ServiceId = svc.Id,
+                StaffId = staffId,
+                ServicePrice = svc.Price,
+                CommissionPercent = svc.CommissionPercent,
+                CommissionAmount = commissionAmount
+            });
+        }
+
+        var subtotal = details.Sum(d => d.ServicePrice);
+        var totalCommission = details.Sum(d => d.CommissionAmount);
+        var nextCode = GenerateNextAppointmentCode(conn, tx);
+
+        using var insertAppt = conn.CreateCommand();
+        insertAppt.Transaction = tx;
+        insertAppt.CommandText = """
+            INSERT INTO Appointments
+                (Code, CustomerId, ScheduledAt, Status, UseRewardPoints, UsedPoints, DiscountAmount, SubtotalAmount, TotalAmount, TotalCommission, IsPaid, CreatedByUserId)
+            VALUES
+                (@code, @cid, @time, 'Chờ phục vụ', 0, 0, 0, @sub, @total, @comm, 0, @uid);
+            SELECT last_insert_rowid();
+            """;
+        insertAppt.Parameters.AddWithValue("@code", nextCode);
+        insertAppt.Parameters.AddWithValue("@cid", customerId);
+        insertAppt.Parameters.AddWithValue("@time", scheduledAt.ToString("O"));
+        insertAppt.Parameters.AddWithValue("@sub", (double)subtotal);
+        insertAppt.Parameters.AddWithValue("@total", (double)subtotal);
+        insertAppt.Parameters.AddWithValue("@comm", (double)totalCommission);
+        insertAppt.Parameters.AddWithValue("@uid", (object?)createdByUserId ?? DBNull.Value);
+
+        var appointmentId = Convert.ToInt32(insertAppt.ExecuteScalar());
+
+        foreach (var d in details)
+        {
+            using var insertDetail = conn.CreateCommand();
+            insertDetail.Transaction = tx;
+            insertDetail.CommandText = """
+                INSERT INTO AppointmentDetails (AppointmentId, ServiceId, StaffId, ServicePrice, CommissionPercent, CommissionAmount)
+                VALUES (@aid, @sid, @stid, @price, @pct, @comm);
+                """;
+            insertDetail.Parameters.AddWithValue("@aid", appointmentId);
+            insertDetail.Parameters.AddWithValue("@sid", d.ServiceId);
+            insertDetail.Parameters.AddWithValue("@stid", d.StaffId);
+            insertDetail.Parameters.AddWithValue("@price", (double)d.ServicePrice);
+            insertDetail.Parameters.AddWithValue("@pct", (double)d.CommissionPercent);
+            insertDetail.Parameters.AddWithValue("@comm", (double)d.CommissionAmount);
+            insertDetail.ExecuteNonQuery();
+        }
+
+        tx.Commit();
+        return (true, $"Đã tạo lịch hẹn {nextCode}.", appointmentId);
+    }
+
+    public (bool Success, string Message) UpdateAppointmentStatus(int appointmentId, string newStatus)
+    {
+        using var conn = OpenConnection();
+        using var checkCmd = conn.CreateCommand();
+        checkCmd.CommandText = "SELECT IsPaid FROM Appointments WHERE Id = @id;";
+        checkCmd.Parameters.AddWithValue("@id", appointmentId);
+        var paidObj = checkCmd.ExecuteScalar();
+        if (paidObj == null) return (false, "Không tìm thấy lịch hẹn.");
+
+        if (Convert.ToInt32(paidObj) == 1)
+            return (false, "Lịch hẹn đã thanh toán, không thể thay đổi trạng thái.");
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "UPDATE Appointments SET Status = @status WHERE Id = @id;";
+        cmd.Parameters.AddWithValue("@status", newStatus);
+        cmd.Parameters.AddWithValue("@id", appointmentId);
+        cmd.ExecuteNonQuery();
+
+        return (true, $"Đã chuyển trạng thái sang \"{newStatus}\".");
+    }
+
+    /// <summary>
+    /// Thanh toán lịch hẹn trong 1 SQLite Transaction:
+    /// chốt hóa đơn, cộng hoa hồng cho nhân viên, trừ/cộng điểm + nâng hạng khách hàng và ghi lịch sử điểm.
+    /// </summary>
+    public (bool Success, string Message) CheckoutAppointment(int appointmentId, bool useRewardPoints)
+    {
+        using var conn = OpenConnection();
+        using var tx = conn.BeginTransaction();
+
+        string code;
+        int customerId;
+        bool isPaid;
+        int customerPoints;
+        decimal customerTotalSpent;
+
+        using (var apptCmd = conn.CreateCommand())
+        {
+            apptCmd.Transaction = tx;
+            apptCmd.CommandText = """
+                SELECT a.Code, a.CustomerId, a.IsPaid, c.Points, c.TotalSpent
+                FROM Appointments a
+                INNER JOIN Customers c ON c.Id = a.CustomerId
+                WHERE a.Id = @id;
+                """;
+            apptCmd.Parameters.AddWithValue("@id", appointmentId);
+
+            using var reader = apptCmd.ExecuteReader();
+            if (!reader.Read())
+                return (false, "Không tìm thấy lịch hẹn.");
+
+            code = reader.GetString(0);
+            customerId = reader.GetInt32(1);
+            isPaid = reader.GetInt32(2) == 1;
+            customerPoints = reader.GetInt32(3);
+            customerTotalSpent = Convert.ToDecimal(reader.GetDouble(4));
+        }
+
+        if (isPaid)
+            return (false, $"Lịch hẹn {code} đã được thanh toán trước đó.");
+
+        var details = new List<(int StaffId, decimal Price, decimal Commission)>();
+        using (var detailCmd = conn.CreateCommand())
+        {
+            detailCmd.Transaction = tx;
+            detailCmd.CommandText = """
+                SELECT StaffId, ServicePrice, CommissionAmount
+                FROM AppointmentDetails
+                WHERE AppointmentId = @id;
+                """;
+            detailCmd.Parameters.AddWithValue("@id", appointmentId);
+
+            using var reader = detailCmd.ExecuteReader();
+            while (reader.Read())
+            {
+                details.Add((
+                    reader.GetInt32(0),
+                    Convert.ToDecimal(reader.GetDouble(1)),
+                    Convert.ToDecimal(reader.GetDouble(2))
+                ));
+            }
+        }
+
+        if (details.Count == 0)
+            return (false, "Lịch hẹn chưa có dịch vụ nào để thanh toán.");
+
+        var subtotal = details.Sum(d => d.Price);
+        var totalCommission = details.Sum(d => d.Commission);
+        var usedPoints = 0;
+        decimal discount = 0;
+
+        if (useRewardPoints)
+        {
+            if (customerPoints < RedeemPointsRequired)
+                return (false, $"Khách hàng mới có {customerPoints} điểm, cần tối thiểu {RedeemPointsRequired} điểm để đổi ưu đãi.");
+
+            usedPoints = RedeemPointsRequired;
+            discount = Math.Min(RedeemDiscountAmount, subtotal);
+        }
+
+        var finalTotal = Math.Max(0m, subtotal - discount);
+        var earnedPoints = (int)(finalTotal / EarnPointPerAmount);
+
+        // 1. Chốt hóa đơn
+        using (var updateAppt = conn.CreateCommand())
+        {
+            updateAppt.Transaction = tx;
+            updateAppt.CommandText = """
+                UPDATE Appointments
+                SET Status = 'Hoàn thành',
+                    IsPaid = 1,
+                    UseRewardPoints = @usePts,
+                    UsedPoints = @usedPts,
+                    DiscountAmount = @discount,
+                    SubtotalAmount = @subtotal,
+                    TotalAmount = @total,
+                    TotalCommission = @comm
+                WHERE Id = @id;
+                """;
+            updateAppt.Parameters.AddWithValue("@id", appointmentId);
+            updateAppt.Parameters.AddWithValue("@usePts", useRewardPoints ? 1 : 0);
+            updateAppt.Parameters.AddWithValue("@usedPts", usedPoints);
+            updateAppt.Parameters.AddWithValue("@discount", (double)discount);
+            updateAppt.Parameters.AddWithValue("@subtotal", (double)subtotal);
+            updateAppt.Parameters.AddWithValue("@total", (double)finalTotal);
+            updateAppt.Parameters.AddWithValue("@comm", (double)totalCommission);
+            updateAppt.ExecuteNonQuery();
+        }
+
+        // 2. Cộng lượt phục vụ & hoa hồng cho từng nhân viên
+        foreach (var staffGroup in details.GroupBy(d => d.StaffId))
+        {
+            using var updateStaff = conn.CreateCommand();
+            updateStaff.Transaction = tx;
+            updateStaff.CommandText = """
+                UPDATE Staff
+                SET ServiceCount = ServiceCount + @cnt,
+                    TotalCommission = TotalCommission + @comm
+                WHERE Id = @sid;
+                """;
+            updateStaff.Parameters.AddWithValue("@sid", staffGroup.Key);
+            updateStaff.Parameters.AddWithValue("@cnt", staffGroup.Count());
+            updateStaff.Parameters.AddWithValue("@comm", (double)staffGroup.Sum(x => x.Commission));
+            updateStaff.ExecuteNonQuery();
+        }
+
+        // 3. Cập nhật điểm, tổng chi tiêu & hạng cho khách hàng
+        var newPoints = customerPoints - usedPoints + earnedPoints;
+        var newTotalSpent = customerTotalSpent + finalTotal;
+        var newTier = Customer.CalculateTier(newTotalSpent);
+
+        using (var updateCustomer = conn.CreateCommand())
+        {
+            updateCustomer.Transaction = tx;
+            updateCustomer.CommandText = """
+                UPDATE Customers
+                SET Points = @pts,
+                    TotalSpent = @spent,
+                    Tier = @tier
+                WHERE Id = @cid;
+                """;
+            updateCustomer.Parameters.AddWithValue("@cid", customerId);
+            updateCustomer.Parameters.AddWithValue("@pts", newPoints);
+            updateCustomer.Parameters.AddWithValue("@spent", (double)newTotalSpent);
+            updateCustomer.Parameters.AddWithValue("@tier", newTier);
+            updateCustomer.ExecuteNonQuery();
+        }
+
+        // 4. Ghi lịch sử điểm
+        var now = DateTime.Now.ToString("O");
+        if (usedPoints > 0)
+        {
+            InsertPointLog(conn, tx, customerId, appointmentId, $"Đổi ưu đãi tại hóa đơn {code}", -usedPoints, now);
+        }
+
+        if (earnedPoints > 0)
+        {
+            InsertPointLog(conn, tx, customerId, appointmentId, $"Thanh toán hóa đơn {code}", earnedPoints, now);
+        }
+
+        tx.Commit();
+        return (true, $"Thanh toán {code} thành công! Tổng thu {finalTotal:N0} ₫ (+{earnedPoints} điểm).".Replace(',', '.'));
+    }
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+
+    private static void InsertPointLog(SqliteConnection conn, SqliteTransaction tx, int customerId, int appointmentId, string description, int delta, string createdAt)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = """
+            INSERT INTO PointTransactions (CustomerId, AppointmentId, Description, PointsDelta, CreatedAt)
+            VALUES (@cid, @aid, @desc, @delta, @now);
+            """;
+        cmd.Parameters.AddWithValue("@cid", customerId);
+        cmd.Parameters.AddWithValue("@aid", appointmentId);
+        cmd.Parameters.AddWithValue("@desc", description);
+        cmd.Parameters.AddWithValue("@delta", delta);
+        cmd.Parameters.AddWithValue("@now", createdAt);
+        cmd.ExecuteNonQuery();
+    }
+
+    private static string GenerateNextAppointmentCode(SqliteConnection conn, SqliteTransaction tx)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "SELECT IFNULL(MAX(Id), 100) FROM Appointments;";
+        var maxId = Convert.ToInt32(cmd.ExecuteScalar());
+        return $"#LH-{100 + maxId + 1}";
+    }
+
+    private static Dictionary<int, List<AppointmentDetail>> LoadDetailsByAppointmentId(SqliteConnection conn)
+    {
+        var map = new Dictionary<int, List<AppointmentDetail>>();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT d.Id, d.AppointmentId, d.ServiceId, s.Name, d.StaffId, st.FullName,
+                   d.ServicePrice, d.CommissionPercent, d.CommissionAmount
+            FROM AppointmentDetails d
+            INNER JOIN Services s ON s.Id = d.ServiceId
+            INNER JOIN Staff st ON st.Id = d.StaffId
+            ORDER BY d.Id ASC;
+            """;
+
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            var detail = new AppointmentDetail
+            {
+                Id = reader.GetInt32(0),
+                AppointmentId = reader.GetInt32(1),
+                ServiceId = reader.GetInt32(2),
+                ServiceName = reader.GetString(3),
+                StaffId = reader.GetInt32(4),
+                StaffName = reader.GetString(5),
+                ServicePrice = Convert.ToDecimal(reader.GetDouble(6)),
+                CommissionPercent = Convert.ToDecimal(reader.GetDouble(7)),
+                CommissionAmount = Convert.ToDecimal(reader.GetDouble(8))
+            };
+
+            if (!map.TryGetValue(detail.AppointmentId, out var list))
+            {
+                list = [];
+                map[detail.AppointmentId] = list;
+            }
+            list.Add(detail);
+        }
+
+        return map;
+    }
+
+    private static UserAccount ReadUser(SqliteDataReader reader)
+    {
+        return new UserAccount
+        {
+            Id = reader.GetInt32(0),
+            Username = reader.GetString(1),
+            PasswordHash = reader.GetString(2),
+            FullName = reader.GetString(3),
+            Role = (UserRole)reader.GetInt32(4),
+            StaffId = reader.IsDBNull(5) ? null : reader.GetInt32(5),
+            IsActive = reader.GetInt32(6) == 1,
+            CreatedAt = ParseDate(reader.GetString(7))
+        };
+    }
+
+    private static DateTime ParseDate(string iso)
+    {
+        return DateTime.TryParse(iso, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var dt)
+            ? dt
+            : DateTime.Now;
+    }
+}
