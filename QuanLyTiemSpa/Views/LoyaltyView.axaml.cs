@@ -351,7 +351,7 @@ public partial class LoyaltyView : UserControl
     {
         if (_selectedCustomer == null) return;
 
-        var (success, message) = _repo.RedeemRewardPoints(_selectedCustomer.Id, cost, discountAmount, rewardTitle);
+        var (success, message) = _repo.RedeemRewardPoints(_selectedCustomer.Id, cost, discountAmount, rewardTitle, AppSession.CurrentUser);
         ShowLoyaltyStatus(success, message);
         if (success)
         {
@@ -391,7 +391,7 @@ public partial class LoyaltyView : UserControl
             TotalSpent = _editingCustomerId == 0 ? 0m : (_selectedCustomer?.TotalSpent ?? 0m)
         };
 
-        var (success, message) = _repo.SaveCustomer(customer);
+        var (success, message) = _repo.SaveCustomer(customer, AppSession.CurrentUser);
         if (!success)
         {
             CustomerFormStatusBanner.Background = Brush.Parse("#FBECEB");

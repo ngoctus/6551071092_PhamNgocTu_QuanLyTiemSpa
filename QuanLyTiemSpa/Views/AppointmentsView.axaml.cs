@@ -60,6 +60,14 @@ public partial class AppointmentsView : UserControl
     {
         _allAppointments = _repo.GetAppointments();
 
+        if (AppSession.IsTechnician)
+        {
+            var myStaffId = AppSession.CurrentUser?.StaffId;
+            _allAppointments = myStaffId.HasValue
+                ? _allAppointments.Where(a => a.Details.Any(d => d.StaffId == myStaffId.Value)).ToList()
+                : [];
+        }
+
         if (selectAppointmentId.HasValue)
         {
             _selectedAppointment = _allAppointments.FirstOrDefault(a => a.Id == selectAppointmentId.Value);
@@ -69,7 +77,7 @@ public partial class AppointmentsView : UserControl
             _selectedAppointment = _allAppointments.FirstOrDefault(a => a.Id == _selectedAppointment.Id);
         }
 
-        _selectedAppointment ??= _allAppointments.FirstOrDefault(a => !a.IsPaid) ?? _allAppointments.FirstOrDefault();
+        _selectedAppointment ??= _allAppointments.FirstOrDefault(a => !a.IsPaid && a.Status != "Đã hủy") ?? _allAppointments.FirstOrDefault();
 
         UpdateKpisAndFilterCounts();
         RenderAppointmentsList();
@@ -94,35 +102,56 @@ public partial class AppointmentsView : UserControl
 
     private void UpdateKpisAndFilterCounts()
     {
-        var total = _allAppointments.Count;
-        var pending = _allAppointments.Count(a => a.Status == "Chờ phục vụ");
-        var inProgress = _allAppointments.Count(a => a.Status == "Đang làm");
-        var done = _allAppointments.Count(a => a.Status == "Hoàn thành");
-        var paidAppts = _allAppointments.Where(a => a.IsPaid).ToList();
+        var activeAppts = _allAppointments.Where(a => a.Status != "Đã hủy").ToList();
+        var total = activeAppts.Count;
+        var pending = activeAppts.Count(a => a.Status == "Chờ phục vụ");
+        var inProgress = activeAppts.Count(a => a.Status == "Đang làm");
+        var done = activeAppts.Count(a => a.Status == "Hoàn thành");
+        var paidAppts = activeAppts.Where(a => a.IsPaid).ToList();
         var revenue = paidAppts.Sum(a => a.TotalAmount);
-        var totalCommission = _allAppointments.Sum(a => a.TotalCommission);
+        var totalCommission = activeAppts.Sum(a => a.TotalCommission);
 
         TxtKpiTotal.Text = $"{total} lượt";
         TxtKpiTotalSub.Text = $"{pending} chờ · {done} hoàn thành";
         TxtKpiInProgress.Text = $"{inProgress} khách";
         TxtKpiInProgressSub.Text = $"{done} lượt đã xong trong ngày";
-        TxtKpiRevenue.Text = FormatMoney(revenue);
-        TxtKpiRevenueSub.Text = $"Từ {paidAppts.Count} hóa đơn đã thanh toán";
 
-        if (AppSession.IsManager)
+        if (AppSession.IsTechnician)
         {
-            TxtKpiCard4Label.Text = "HOA HỒNG THỢ HÔM NAY";
-            TxtKpiCard4Value.Text = FormatMoney(totalCommission);
-            TxtKpiCard4Sub.Text = "Tự động tính theo dịch vụ";
+            var myStaffId = AppSession.CurrentUser?.StaffId;
+            var myCommission = paidAppts
+                .SelectMany(a => a.Details)
+                .Where(d => d.StaffId == myStaffId)
+                .Sum(d => d.CommissionAmount);
+            TxtKpiRevenueLabel.Text = "HOA HỒNG CỦA TÔI";
+            TxtKpiRevenue.Text = FormatMoney(myCommission);
+            TxtKpiRevenueSub.Text = $"Từ {paidAppts.Count} lịch đã thanh toán";
+
+            TxtKpiCard4Label.Text = "TIẾN ĐỘ PHỤC VỤ";
+            TxtKpiCard4Value.Text = $"{done} / {total} lượt";
+            TxtKpiCard4Sub.Text = $"{pending + inProgress} lịch chưa xong";
         }
         else
         {
-            TxtKpiCard4Label.Text = "HÓA ĐƠN ĐÃ THU";
-            TxtKpiCard4Value.Text = $"{paidAppts.Count} / {total} đơn";
-            TxtKpiCard4Sub.Text = $"{total - paidAppts.Count} đơn chờ thanh toán";
+            TxtKpiRevenueLabel.Text = "DOANH THU ĐÃ THU";
+            TxtKpiRevenue.Text = FormatMoney(revenue);
+            TxtKpiRevenueSub.Text = $"Từ {paidAppts.Count} hóa đơn đã thanh toán";
+
+            if (AppSession.IsManager)
+            {
+                TxtKpiCard4Label.Text = "HOA HỒNG THỢ HÔM NAY";
+                TxtKpiCard4Value.Text = FormatMoney(totalCommission);
+                TxtKpiCard4Sub.Text = "Tự động tính theo dịch vụ";
+            }
+            else
+            {
+                TxtKpiCard4Label.Text = "HÓA ĐƠN ĐÃ THU";
+                TxtKpiCard4Value.Text = $"{paidAppts.Count} / {total} đơn";
+                TxtKpiCard4Sub.Text = $"{total - paidAppts.Count} đơn chờ thanh toán";
+            }
         }
 
-        BtnFilterAll.Content = $"Tất cả ({total})";
+        BtnFilterAll.Content = $"Tất cả ({_allAppointments.Count})";
         BtnFilterPending.Content = $"Chờ ({pending})";
         BtnFilterInProgress.Content = $"Đang làm ({inProgress})";
         BtnFilterDone.Content = $"Xong ({done})";
@@ -263,6 +292,7 @@ public partial class AppointmentsView : UserControl
             {
                 "Hoàn thành" => ("#EAF4EC", "#2E6F40"),
                 "Đang làm" => ("#FDF3E3", "#9A6B2F"),
+                "Đã hủy" => ("#FBECEB", "#B9382C"),
                 _ => ("#F5EBD9", "#8C6239")
             };
             var statusBadge = new Border
@@ -296,10 +326,10 @@ public partial class AppointmentsView : UserControl
                     },
                     new TextBlock
                     {
-                        Text = appt.IsPaid ? "Đã thu" : "Chưa thu",
+                        Text = appt.Status == "Đã hủy" ? "Đã hủy" : (appt.IsPaid ? "Đã thu" : "Chưa thu"),
                         FontSize = 10,
-                        FontWeight = appt.IsPaid ? FontWeight.SemiBold : FontWeight.Normal,
-                        Foreground = Brush.Parse(appt.IsPaid ? "#2E6F40" : "#9A9288"),
+                        FontWeight = appt.IsPaid || appt.Status == "Đã hủy" ? FontWeight.SemiBold : FontWeight.Normal,
+                        Foreground = Brush.Parse(appt.Status == "Đã hủy" ? "#B9382C" : (appt.IsPaid ? "#2E6F40" : "#9A9288")),
                         HorizontalAlignment = HorizontalAlignment.Right
                     }
                 }
@@ -340,8 +370,14 @@ public partial class AppointmentsView : UserControl
             BtnCheckout.IsEnabled = false;
             BtnNextStatus.IsEnabled = false;
             BtnCompleteAppointment.IsEnabled = false;
+            BtnCancelAppointment.IsVisible = false;
             return;
         }
+
+        var isCancelled = appt.Status == "Đã hủy";
+        var isCompleted = appt.Status == "Hoàn thành";
+        var canCheckout = AppSession.IsManager || AppSession.IsReceptionist;
+        var myStaffId = AppSession.CurrentUser?.StaffId;
 
         TxtApptCode.Text = appt.Code;
         TxtCustomerName.Text = appt.CustomerName;
@@ -353,9 +389,9 @@ public partial class AppointmentsView : UserControl
             : "Khách vãng lai";
 
         SelectedServicesPanel.Children.Clear();
-        var showCommission = AppSession.IsManager;
         foreach (var d in appt.Details)
         {
+            var showLineCommission = AppSession.IsManager || (AppSession.IsTechnician && d.StaffId == myStaffId);
             var svcCard = new Border
             {
                 Background = Brushes.White,
@@ -373,7 +409,7 @@ public partial class AppointmentsView : UserControl
             top.Children.Add(nameTxt);
             top.Children.Add(priceTxt);
 
-            var subText = showCommission
+            var subText = showLineCommission
                 ? $"KTV: {d.StaffName} · Hoa hồng {d.CommissionPercent:0.##}% ({d.FormattedCommission})"
                 : $"KTV thực hiện: {d.StaffName}";
             stack.Children.Add(top);
@@ -383,16 +419,18 @@ public partial class AppointmentsView : UserControl
             SelectedServicesPanel.Children.Add(svcCard);
         }
 
-        RowCommissionSummary.IsVisible = showCommission;
-        TxtCommissionSummary.Text = FormatMoney(appt.TotalCommission);
+        RowCommissionSummary.IsVisible = AppSession.IsManager || AppSession.IsTechnician;
+        TxtCommissionSummary.Text = AppSession.IsTechnician
+            ? FormatMoney(appt.Details.Where(d => d.StaffId == myStaffId).Sum(d => d.CommissionAmount))
+            : FormatMoney(appt.TotalCommission);
 
         _suppressRewardEvent = true;
-        var canRedeem = appt.IsMember && !appt.IsPaid && appt.CustomerPoints >= SpaRepository.RedeemPointsRequired;
+        var canRedeem = canCheckout && !isCancelled && appt.IsMember && !appt.IsPaid && appt.CustomerPoints >= SpaRepository.RedeemPointsRequired;
         ChkUseRewardPoints.IsEnabled = canRedeem;
         ChkUseRewardPoints.IsChecked = appt.IsMember && (appt.IsPaid ? appt.UseRewardPoints : (appt.UseRewardPoints && canRedeem));
 
         VoucherPickerBox.IsVisible = true;
-        if (appt.IsMember && !appt.IsPaid && appt.CustomerId.HasValue)
+        if (canCheckout && !isCancelled && appt.IsMember && !appt.IsPaid && appt.CustomerId.HasValue)
         {
             var unusedVouchers = _repo.GetCustomerVouchers(appt.CustomerId.Value, onlyUnused: true);
             if (unusedVouchers.Count > 0)
@@ -416,6 +454,18 @@ public partial class AppointmentsView : UserControl
             CmbAvailableVoucher.SelectedIndex = 0;
             CmbAvailableVoucher.IsEnabled = false;
         }
+        else if (isCancelled)
+        {
+            CmbAvailableVoucher.ItemsSource = new List<VoucherOption> { new(null, "Chọn voucher (lịch hẹn đã hủy)") };
+            CmbAvailableVoucher.SelectedIndex = 0;
+            CmbAvailableVoucher.IsEnabled = false;
+        }
+        else if (!canCheckout)
+        {
+            CmbAvailableVoucher.ItemsSource = new List<VoucherOption> { new(null, "Chỉ Lễ tân / Quản lý thao tác thanh toán") };
+            CmbAvailableVoucher.SelectedIndex = 0;
+            CmbAvailableVoucher.IsEnabled = false;
+        }
         else
         {
             CmbAvailableVoucher.ItemsSource = new List<VoucherOption> { new(null, "Chọn voucher (hóa đơn đã thanh toán)") };
@@ -426,6 +476,7 @@ public partial class AppointmentsView : UserControl
 
         UpdateCheckoutTotalsPreview();
 
+        BtnCheckout.IsVisible = canCheckout;
         if (appt.IsPaid)
         {
             BtnCheckout.IsEnabled = false;
@@ -433,22 +484,34 @@ public partial class AppointmentsView : UserControl
             BtnCheckout.Background = Brush.Parse("#EAF4EC");
             BtnCheckout.Foreground = Brush.Parse("#2E6F40");
         }
+        else if (isCancelled)
+        {
+            BtnCheckout.IsEnabled = false;
+            BtnCheckout.Content = "Đã hủy lịch";
+            BtnCheckout.Background = Brush.Parse("#FBECEB");
+            BtnCheckout.Foreground = Brush.Parse("#B9382C");
+        }
         else
         {
-            BtnCheckout.IsEnabled = true;
+            BtnCheckout.IsEnabled = canCheckout;
             BtnCheckout.Content = "Thanh toán";
             BtnCheckout.Background = Brush.Parse("#F3EDE4");
             BtnCheckout.Foreground = Brush.Parse("#1F1D1B");
         }
 
-        var isCompleted = appt.Status == "Hoàn thành";
-        BtnNextStatus.IsEnabled = !isCompleted;
-        BtnNextStatus.Content = isCompleted
-            ? "Đã xong"
-            : (appt.Status == "Chờ phục vụ" ? "Đang làm" : "Chờ phục vụ");
+        BtnNextStatus.IsVisible = !AppSession.IsAdmin;
+        BtnNextStatus.IsEnabled = !AppSession.IsAdmin && !isCompleted && !isCancelled;
+        BtnNextStatus.Content = isCancelled
+            ? "Đã hủy"
+            : (isCompleted
+                ? "Đã xong"
+                : (appt.Status == "Chờ phục vụ" ? "Đang làm" : "Chờ phục vụ"));
 
-        BtnCompleteAppointment.IsEnabled = !isCompleted;
-        BtnCompleteAppointment.Content = isCompleted ? "✓ Đã hoàn thành" : "Hoàn thành dịch vụ";
+        BtnCompleteAppointment.IsVisible = canCheckout;
+        BtnCompleteAppointment.IsEnabled = canCheckout && !isCompleted && !isCancelled;
+        BtnCompleteAppointment.Content = isCancelled ? "Lịch hẹn đã hủy" : (isCompleted ? "✓ Đã hoàn thành" : "Hoàn thành dịch vụ");
+
+        BtnCancelAppointment.IsVisible = AppSession.IsManager && !appt.IsPaid && !isCompleted && !isCancelled;
     }
 
     private void UpdateCheckoutTotalsPreview()
@@ -521,10 +584,10 @@ public partial class AppointmentsView : UserControl
 
     private void OnAdvanceStatusClick(object? sender, RoutedEventArgs e)
     {
-        if (_selectedAppointment == null || _selectedAppointment.Status == "Hoàn thành") return;
+        if (_selectedAppointment == null || _selectedAppointment.Status is "Hoàn thành" or "Đã hủy") return;
 
         var nextStatus = _selectedAppointment.Status == "Chờ phục vụ" ? "Đang làm" : "Chờ phục vụ";
-        var (success, message) = _repo.UpdateAppointmentStatus(_selectedAppointment.Id, nextStatus);
+        var (success, message) = _repo.UpdateAppointmentStatus(_selectedAppointment.Id, nextStatus, AppSession.CurrentUser);
         ShowCheckoutStatus(success, message);
         if (success)
         {
@@ -535,9 +598,22 @@ public partial class AppointmentsView : UserControl
 
     private void OnCompleteAppointmentClick(object? sender, RoutedEventArgs e)
     {
-        if (_selectedAppointment == null || _selectedAppointment.Status == "Hoàn thành") return;
+        if (_selectedAppointment == null || _selectedAppointment.Status is "Hoàn thành" or "Đã hủy") return;
 
-        var (success, message) = _repo.UpdateAppointmentStatus(_selectedAppointment.Id, "Hoàn thành");
+        var (success, message) = _repo.UpdateAppointmentStatus(_selectedAppointment.Id, "Hoàn thành", AppSession.CurrentUser);
+        ShowCheckoutStatus(success, message);
+        if (success)
+        {
+            RefreshData(_selectedAppointment.Id);
+            DataChanged?.Invoke();
+        }
+    }
+
+    private void OnCancelAppointmentClick(object? sender, RoutedEventArgs e)
+    {
+        if (_selectedAppointment == null) return;
+
+        var (success, message) = _repo.CancelAppointment(_selectedAppointment.Id, AppSession.CurrentUser);
         ShowCheckoutStatus(success, message);
         if (success)
         {
@@ -552,7 +628,7 @@ public partial class AppointmentsView : UserControl
 
         var usePoints = ChkUseRewardPoints.IsChecked == true;
         var voucherId = (CmbAvailableVoucher.SelectedItem as VoucherOption)?.Voucher?.Id;
-        var (success, message) = _repo.CheckoutAppointment(_selectedAppointment.Id, usePoints, voucherId);
+        var (success, message) = _repo.CheckoutAppointment(_selectedAppointment.Id, usePoints, voucherId, AppSession.CurrentUser);
         ShowCheckoutStatus(success, message);
 
         if (success)
@@ -755,7 +831,8 @@ public partial class AppointmentsView : UserControl
             scheduled,
             initialStatus,
             items,
-            AppSession.CurrentUser?.Id);
+            AppSession.CurrentUser?.Id,
+            AppSession.CurrentUser);
 
         if (!success)
         {

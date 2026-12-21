@@ -199,8 +199,11 @@ public class SpaRepository
         return list;
     }
 
-    public (bool Success, string Message) SaveService(ServiceItem service)
+    public (bool Success, string Message) SaveService(ServiceItem service, UserAccount? actor = null)
     {
+        if (actor != null && actor.Role != UserRole.Manager)
+            return (false, "Chỉ Quản lý tiệm mới có quyền thêm hoặc sửa dịch vụ.");
+
         if (string.IsNullOrWhiteSpace(service.Name))
             return (false, "Tên dịch vụ không được để trống.");
         if (service.DurationMinutes <= 0)
@@ -240,8 +243,11 @@ public class SpaRepository
         return (true, service.Id == 0 ? "Đã thêm dịch vụ mới." : "Đã lưu thay đổi dịch vụ.");
     }
 
-    public (bool Success, string Message) DeleteService(int serviceId)
+    public (bool Success, string Message) DeleteService(int serviceId, UserAccount? actor = null)
     {
+        if (actor != null && actor.Role != UserRole.Manager)
+            return (false, "Chỉ Quản lý tiệm mới có quyền xóa dịch vụ.");
+
         using var conn = OpenConnection();
         using var checkCmd = conn.CreateCommand();
         checkCmd.CommandText = "SELECT COUNT(*) FROM AppointmentDetails WHERE ServiceId = @id;";
@@ -306,13 +312,38 @@ public class SpaRepository
         return list;
     }
 
-    public (bool Success, string Message) SaveStaff(StaffMember staff)
+    public (bool Success, string Message) SaveStaff(StaffMember staff, UserAccount? actor = null)
     {
+        if (actor != null)
+        {
+            if (actor.Role == UserRole.Admin)
+                return (false, "Quản trị viên IT không chỉnh sửa hồ sơ nhân sự vận hành.");
+
+            if (actor.Role == UserRole.Technician)
+            {
+                if (staff.Id == 0 || actor.StaffId != staff.Id)
+                    return (false, "Kỹ thuật viên chỉ được cập nhật trạng thái làm việc của chính mình.");
+            }
+            else if (actor.Role == UserRole.Receptionist && staff.Id == 0)
+            {
+                return (false, "Lễ tân chỉ được cập nhật trạng thái ca làm việc của nhân viên.");
+            }
+        }
+
         if (string.IsNullOrWhiteSpace(staff.FullName))
             return (false, "Họ tên nhân viên không được để trống.");
 
         using var conn = OpenConnection();
         using var cmd = conn.CreateCommand();
+
+        if (actor?.Role is UserRole.Receptionist or UserRole.Technician)
+        {
+            cmd.CommandText = "UPDATE Staff SET Status = @status WHERE Id = @id;";
+            cmd.Parameters.AddWithValue("@id", staff.Id);
+            cmd.Parameters.AddWithValue("@status", staff.Status.Trim());
+            cmd.ExecuteNonQuery();
+            return (true, "Đã cập nhật trạng thái làm việc.");
+        }
 
         if (staff.Id == 0)
         {
@@ -340,8 +371,11 @@ public class SpaRepository
         return (true, staff.Id == 0 ? "Đã thêm nhân viên mới." : "Đã cập nhật thông tin nhân viên.");
     }
 
-    public (bool Success, string Message) DeleteStaff(int staffId)
+    public (bool Success, string Message) DeleteStaff(int staffId, UserAccount? actor = null)
     {
+        if (actor != null && actor.Role != UserRole.Manager)
+            return (false, "Chỉ Quản lý tiệm mới có quyền xóa nhân viên.");
+
         using var conn = OpenConnection();
         using var checkCmd = conn.CreateCommand();
         checkCmd.CommandText = "SELECT COUNT(*) FROM AppointmentDetails WHERE StaffId = @id;";
@@ -408,8 +442,11 @@ public class SpaRepository
         return list;
     }
 
-    public (bool Success, string Message) SaveCustomer(Customer customer)
+    public (bool Success, string Message) SaveCustomer(Customer customer, UserAccount? actor = null)
     {
+        if (actor != null && actor.Role is not (UserRole.Manager or UserRole.Receptionist))
+            return (false, "Bạn không có quyền thêm hoặc sửa hồ sơ khách hàng.");
+
         if (string.IsNullOrWhiteSpace(customer.FullName) || string.IsNullOrWhiteSpace(customer.Phone))
             return (false, "Vui lòng nhập đầy đủ tên và số điện thoại khách hàng.");
 
@@ -520,8 +557,11 @@ public class SpaRepository
         return list;
     }
 
-    public (bool Success, string Message) RedeemRewardPoints(int customerId, int pointsCost, decimal discountAmount, string rewardTitle)
+    public (bool Success, string Message) RedeemRewardPoints(int customerId, int pointsCost, decimal discountAmount, string rewardTitle, UserAccount? actor = null)
     {
+        if (actor != null && actor.Role is not (UserRole.Manager or UserRole.Receptionist))
+            return (false, "Bạn không có quyền đổi ưu đãi cho khách hàng.");
+
         if (pointsCost <= 0) return (false, "Số điểm quy đổi không hợp lệ.");
 
         using var conn = OpenConnection();
@@ -674,8 +714,12 @@ public class SpaRepository
         DateTime scheduledAt,
         string initialStatus,
         List<(int ServiceId, int StaffId)> selectedItems,
-        int? createdByUserId = null)
+        int? createdByUserId = null,
+        UserAccount? actor = null)
     {
+        if (actor != null && actor.Role is not (UserRole.Manager or UserRole.Receptionist))
+            return (false, "Chỉ Quản lý tiệm hoặc Lễ tân mới có quyền tạo lịch hẹn.", 0);
+
         if (selectedItems.Count == 0)
             return (false, "Vui lòng chọn ít nhất 1 dịch vụ cho lịch hẹn.", 0);
 
@@ -755,9 +799,29 @@ public class SpaRepository
         return (true, $"Đã tạo lịch hẹn {nextCode}.", appointmentId);
     }
 
-    public (bool Success, string Message) UpdateAppointmentStatus(int appointmentId, string newStatus)
+    public (bool Success, string Message) UpdateAppointmentStatus(int appointmentId, string newStatus, UserAccount? actor = null)
     {
+        if (actor != null)
+        {
+            if (actor.Role == UserRole.Admin)
+                return (false, "Quản trị viên IT chỉ có quyền xem lịch hẹn.");
+
+            if (actor.Role == UserRole.Technician && newStatus == "Hoàn thành")
+                return (false, "Kỹ thuật viên không được tự chốt hoàn thành hóa đơn.");
+        }
+
         using var conn = OpenConnection();
+
+        if (actor?.Role == UserRole.Technician)
+        {
+            using var assignCmd = conn.CreateCommand();
+            assignCmd.CommandText = "SELECT COUNT(*) FROM AppointmentDetails WHERE AppointmentId = @aid AND StaffId = @sid;";
+            assignCmd.Parameters.AddWithValue("@aid", appointmentId);
+            assignCmd.Parameters.AddWithValue("@sid", (object?)actor.StaffId ?? -1);
+            if (Convert.ToInt32(assignCmd.ExecuteScalar()) == 0)
+                return (false, "Bạn chỉ được cập nhật trạng thái các lịch hẹn được phân công cho mình.");
+        }
+
         using var checkCmd = conn.CreateCommand();
         checkCmd.CommandText = "SELECT IsPaid, Status FROM Appointments WHERE Id = @id;";
         checkCmd.Parameters.AddWithValue("@id", appointmentId);
@@ -767,6 +831,9 @@ public class SpaRepository
 
         var isPaid = reader.GetInt32(0) == 1;
         var currentStatus = reader.GetString(1);
+
+        if (currentStatus == "Đã hủy")
+            return (false, "Lịch hẹn này đã bị hủy, không thể thay đổi trạng thái.");
 
         if (currentStatus == "Hoàn thành" && isPaid)
             return (false, "Lịch hẹn đã hoàn thành và thanh toán.");
@@ -783,18 +850,54 @@ public class SpaRepository
         return (true, $"Đã chuyển trạng thái sang \"{newStatus}\".");
     }
 
+    public (bool Success, string Message) CancelAppointment(int appointmentId, UserAccount? actor = null)
+    {
+        if (actor != null && actor.Role != UserRole.Manager)
+            return (false, "Chỉ Quản lý tiệm mới có quyền hủy lịch hẹn.");
+
+        using var conn = OpenConnection();
+        using var checkCmd = conn.CreateCommand();
+        checkCmd.CommandText = "SELECT Code, IsPaid, Status FROM Appointments WHERE Id = @id;";
+        checkCmd.Parameters.AddWithValue("@id", appointmentId);
+
+        using var reader = checkCmd.ExecuteReader();
+        if (!reader.Read()) return (false, "Không tìm thấy lịch hẹn.");
+
+        var code = reader.GetString(0);
+        var isPaid = reader.GetInt32(1) == 1;
+        var status = reader.GetString(2);
+
+        if (isPaid)
+            return (false, $"Không thể hủy lịch hẹn {code} vì hóa đơn đã thanh toán.");
+        if (status == "Hoàn thành")
+            return (false, $"Lịch hẹn {code} đã hoàn thành, không thể hủy.");
+        if (status == "Đã hủy")
+            return (false, $"Lịch hẹn {code} đã được hủy trước đó.");
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "UPDATE Appointments SET Status = 'Đã hủy' WHERE Id = @id;";
+        cmd.Parameters.AddWithValue("@id", appointmentId);
+        cmd.ExecuteNonQuery();
+
+        return (true, $"Đã hủy lịch hẹn {code}.");
+    }
+
     /// <summary>
     /// Thanh toán lịch hẹn trong 1 SQLite Transaction:
     /// chốt hóa đơn, cộng hoa hồng cho nhân viên, trừ/cộng điểm + nâng hạng khách hàng và ghi lịch sử điểm.
     /// </summary>
-    public (bool Success, string Message) CheckoutAppointment(int appointmentId, bool useRewardPoints, int? voucherId = null)
+    public (bool Success, string Message) CheckoutAppointment(int appointmentId, bool useRewardPoints, int? voucherId = null, UserAccount? actor = null)
     {
+        if (actor != null && actor.Role is not (UserRole.Manager or UserRole.Receptionist))
+            return (false, "Chỉ Quản lý tiệm hoặc Lễ tân mới có quyền xác nhận thanh toán.");
+
         using var conn = OpenConnection();
         using var tx = conn.BeginTransaction();
 
         string code;
         int? customerId;
         bool isPaid;
+        string status;
         int customerPoints;
         decimal customerTotalSpent;
 
@@ -802,7 +905,7 @@ public class SpaRepository
         {
             apptCmd.Transaction = tx;
             apptCmd.CommandText = """
-                SELECT a.Code, a.CustomerId, a.IsPaid, IFNULL(c.Points, 0), IFNULL(c.TotalSpent, 0)
+                SELECT a.Code, a.CustomerId, a.IsPaid, a.Status, IFNULL(c.Points, 0), IFNULL(c.TotalSpent, 0)
                 FROM Appointments a
                 LEFT JOIN Customers c ON c.Id = a.CustomerId
                 WHERE a.Id = @id;
@@ -816,9 +919,13 @@ public class SpaRepository
             code = reader.GetString(0);
             customerId = reader.IsDBNull(1) ? null : reader.GetInt32(1);
             isPaid = reader.GetInt32(2) == 1;
-            customerPoints = reader.GetInt32(3);
-            customerTotalSpent = Convert.ToDecimal(reader.GetDouble(4));
+            status = reader.GetString(3);
+            customerPoints = reader.GetInt32(4);
+            customerTotalSpent = Convert.ToDecimal(reader.GetDouble(5));
         }
+
+        if (status == "Đã hủy")
+            return (false, $"Không thể thanh toán lịch hẹn {code} đã bị hủy.");
 
         if (isPaid)
             return (false, $"Lịch hẹn {code} đã được thanh toán trước đó.");

@@ -94,6 +94,7 @@ public partial class MainWindow : Window
         RoleBadge.Background = Brush.Parse(bg);
         TxtCurrentUserRole.Foreground = Brush.Parse(fg);
 
+        BtnNavLoyalty.IsVisible = AppSession.IsManager || AppSession.IsReceptionist;
         BtnNavAdminUsers.IsVisible = AppSession.CanManageAccounts;
     }
 
@@ -163,7 +164,11 @@ public partial class MainWindow : Window
         _appointmentsView.RefreshData();
         MainContent.Content = _appointmentsView;
         TxtPageTitle.Text = "Lịch hẹn & Thanh toán";
-        TxtPageSubtitle.Text = "Điều phối lịch hẹn, chỉ định kỹ thuật viên và tính điểm – hoa hồng";
+        TxtPageSubtitle.Text = AppSession.IsTechnician
+            ? "Theo dõi lịch hẹn được phân công và cập nhật tiến độ phục vụ"
+            : (AppSession.IsAdmin
+                ? "Chế độ chỉ xem danh sách lịch hẹn toàn hệ thống"
+                : "Điều phối lịch hẹn, chỉ định kỹ thuật viên và tính điểm – hoa hồng");
         TxtSearch.Text = string.Empty;
         TxtSearch.PlaceholderText = "Tìm tên khách, SĐT, mã lịch...";
         BtnPrimaryAction.Content = "+ Tạo lịch hẹn";

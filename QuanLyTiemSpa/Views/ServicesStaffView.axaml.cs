@@ -83,18 +83,17 @@ public partial class ServicesStaffView : UserControl
     private void ApplyRoleCapabilities()
     {
         var isManager = AppSession.IsManager;
-        var canToggleStaffStatus = AppSession.IsManager || AppSession.IsReceptionist;
 
         BtnAddService.IsVisible = isManager;
         ServiceEditorPanel.IsVisible = isManager;
         BtnAddStaff.IsVisible = isManager;
         BtnDeleteStaff.IsVisible = isManager;
         BtnEditStaff.IsVisible = isManager;
-        BtnToggleStaffStatus.IsVisible = canToggleStaffStatus;
 
-        TxtStaffPanelTitle.Text = isManager ? "Đội ngũ nhân viên & Hoa hồng" : "Đội ngũ nhân viên & Ca làm việc";
+        TxtStaffPanelTitle.Text = isManager
+            ? "Đội ngũ nhân viên & Hoa hồng"
+            : (AppSession.IsTechnician ? "Đội ngũ nhân viên & Hoa hồng cá nhân" : "Đội ngũ nhân viên & Ca làm việc");
         UpdateStaffSortHeaders();
-        CardStaffCommissionDetail.IsVisible = isManager;
     }
 
     private void UpdateKpisAndPills()
@@ -115,6 +114,13 @@ public partial class ServicesStaffView : UserControl
             TxtKpi4Label.Text = "TỔNG HOA HỒNG TÍCH LŨY";
             TxtKpi4Value.Text = $"{totalCommission:N0} ₫".Replace(',', '.');
             TxtKpi4Sub.Text = $"Tính trên {totalTurns} lượt phục vụ";
+        }
+        else if (AppSession.IsTechnician)
+        {
+            var myStaff = _allStaff.FirstOrDefault(s => s.Id == AppSession.CurrentUser?.StaffId);
+            TxtKpi4Label.Text = "HOA HỒNG CỦA TÔI";
+            TxtKpi4Value.Text = myStaff != null ? myStaff.FormattedCommission : "0 ₫";
+            TxtKpi4Sub.Text = myStaff != null ? $"Tính trên {myStaff.ServiceCount} lượt phục vụ" : "Chưa gắn hồ sơ KTV";
         }
         else
         {
@@ -299,7 +305,7 @@ public partial class ServicesStaffView : UserControl
             CommissionPercent = commission
         };
 
-        var (success, message) = _repo.SaveService(item);
+        var (success, message) = _repo.SaveService(item, AppSession.CurrentUser);
         ShowServiceStatus(success, message);
         if (success)
         {
@@ -312,7 +318,7 @@ public partial class ServicesStaffView : UserControl
     {
         if (_editingServiceId == 0) return;
 
-        var (success, message) = _repo.DeleteService(_editingServiceId);
+        var (success, message) = _repo.DeleteService(_editingServiceId, AppSession.CurrentUser);
         ShowServiceStatus(success, message);
         if (success)
         {
@@ -393,12 +399,13 @@ public partial class ServicesStaffView : UserControl
             };
             Grid.SetColumn(txtCount, 2);
 
+            var canSeeRowCommission = isManager || (AppSession.IsTechnician && st.Id == AppSession.CurrentUser?.StaffId);
             var txtCol4 = new TextBlock
             {
-                Text = isManager ? st.FormattedCommission : st.Phone,
+                Text = canSeeRowCommission ? st.FormattedCommission : st.Phone,
                 FontSize = 12,
-                FontWeight = isManager ? FontWeight.SemiBold : FontWeight.Normal,
-                Foreground = Brush.Parse(isManager ? "#8C6D46" : "#6B655E"),
+                FontWeight = canSeeRowCommission ? FontWeight.SemiBold : FontWeight.Normal,
+                Foreground = Brush.Parse(canSeeRowCommission ? "#8C6D46" : "#6B655E"),
                 VerticalAlignment = VerticalAlignment.Center
             };
             Grid.SetColumn(txtCol4, 3);
@@ -465,14 +472,18 @@ public partial class ServicesStaffView : UserControl
         TxtSelectedStaffCount.Text = $"{st.ServiceCount} lượt";
         TxtSelectedStaffCommission.Text = st.FormattedCommission;
         BtnToggleStaffStatus.Content = st.Status == "Đang rảnh" ? "Chuyển: Đang làm" : "Chuyển: Đang rảnh";
+
+        var isOwnProfile = AppSession.IsTechnician && st.Id == AppSession.CurrentUser?.StaffId;
+        CardStaffCommissionDetail.IsVisible = AppSession.IsManager || isOwnProfile;
+        BtnToggleStaffStatus.IsVisible = AppSession.IsManager || AppSession.IsReceptionist || isOwnProfile;
     }
 
     private void OnToggleStaffStatusClick(object? sender, RoutedEventArgs e)
     {
         if (_selectedStaff == null) return;
         _selectedStaff.Status = _selectedStaff.Status == "Đang rảnh" ? "Đang làm" : "Đang rảnh";
-        var (success, message) = _repo.SaveStaff(_selectedStaff);
-        ShowStaffStatus(success, $"Đã cập nhật trạng thái {_selectedStaff.FullName}: {_selectedStaff.Status}");
+        var (success, message) = _repo.SaveStaff(_selectedStaff, AppSession.CurrentUser);
+        ShowStaffStatus(success, success ? $"Đã cập nhật trạng thái {_selectedStaff.FullName}: {_selectedStaff.Status}" : message);
         if (success)
         {
             RefreshData();
@@ -522,7 +533,7 @@ public partial class ServicesStaffView : UserControl
             Status = CmbStaffStatus.SelectedItem as string ?? "Đang rảnh"
         };
 
-        var (success, message) = _repo.SaveStaff(staff);
+        var (success, message) = _repo.SaveStaff(staff, AppSession.CurrentUser);
         ShowStaffStatus(success, message);
         if (success)
         {
@@ -536,7 +547,7 @@ public partial class ServicesStaffView : UserControl
     private void OnDeleteStaffClick(object? sender, RoutedEventArgs e)
     {
         if (_selectedStaff == null) return;
-        var (success, message) = _repo.DeleteStaff(_selectedStaff.Id);
+        var (success, message) = _repo.DeleteStaff(_selectedStaff.Id, AppSession.CurrentUser);
         ShowStaffStatus(success, message);
         if (success)
         {

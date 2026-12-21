@@ -158,6 +158,13 @@
                                     <Button x:Name="BtnNextStatus" Grid.Column="1" Classes="secondary" Content="Bắt đầu làm" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnAdvanceStatusClick" />
                                 </Grid>
                                 <Button x:Name="BtnCompleteAppointment" Classes="primary" Content="Hoàn thành dịch vụ" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnCompleteAppointmentClick" />
+                                <Button x:Name="BtnCancelAppointment"
+                                        IsVisible="False"
+                                        Background="#FBECEB" Foreground="#B9382C"
+                                        CornerRadius="10" Padding="14,9" FontSize="12" FontWeight="SemiBold"
+                                        Content="Hủy lịch hẹn"
+                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                        Click="OnCancelAppointmentClick" />
                             </StackPanel>
                         </StackPanel>
 
