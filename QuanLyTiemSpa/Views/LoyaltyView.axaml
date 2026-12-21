@@ -45,9 +45,11 @@
                                        FontFamily="Georgia, Times New Roman, serif"
                                        FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                                <Button x:Name="BtnTierAll" CornerRadius="14" Padding="12,5" FontSize="11" Content="Tất cả (0)" Click="OnTierAllClick" />
-                                <Button x:Name="BtnTierDiamond" CornerRadius="14" Padding="12,5" FontSize="11" Content="Kim Cương (0)" Click="OnTierDiamondClick" />
-                                <Button x:Name="BtnTierGold" CornerRadius="14" Padding="12,5" FontSize="11" Content="Vàng (0)" Click="OnTierGoldClick" />
+                                <Button x:Name="BtnTierAll" CornerRadius="14" Padding="10,5" FontSize="11" Content="Tất cả (0)" Click="OnTierAllClick" />
+                                <Button x:Name="BtnTierDiamond" CornerRadius="14" Padding="10,5" FontSize="11" Content="Kim Cương (0)" Click="OnTierDiamondClick" />
+                                <Button x:Name="BtnTierGold" CornerRadius="14" Padding="10,5" FontSize="11" Content="Vàng (0)" Click="OnTierGoldClick" />
+                                <Button x:Name="BtnTierSilver" CornerRadius="14" Padding="10,5" FontSize="11" Content="Bạc (0)" Click="OnTierSilverClick" />
+                                <Button x:Name="BtnTierMember" CornerRadius="14" Padding="10,5" FontSize="11" Content="Thành viên (0)" Click="OnTierMemberClick" />
                             </StackPanel>
                         </Grid>
 

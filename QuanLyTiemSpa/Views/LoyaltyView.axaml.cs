@@ -74,6 +74,8 @@ public partial class LoyaltyView : UserControl
         var total = _allCustomers.Count;
         var diamondCount = _allCustomers.Count(c => c.Tier == "Kim Cương");
         var goldCount = _allCustomers.Count(c => c.Tier == "Hạng Vàng");
+        var silverCount = _allCustomers.Count(c => c.Tier == "Hạng Bạc");
+        var memberCount = _allCustomers.Count(c => c.Tier == "Thành viên");
         var vipCount = diamondCount + goldCount;
         var vipPct = total == 0 ? 0m : Math.Round(vipCount * 100m / total, 1);
         var totalPoints = _allCustomers.Sum(c => c.Points);
@@ -88,6 +90,8 @@ public partial class LoyaltyView : UserControl
         BtnTierAll.Content = $"Tất cả ({total})";
         BtnTierDiamond.Content = $"Kim Cương ({diamondCount})";
         BtnTierGold.Content = $"Vàng ({goldCount})";
+        BtnTierSilver.Content = $"Bạc ({silverCount})";
+        BtnTierMember.Content = $"Thành viên ({memberCount})";
 
         UpdateTierPillStyles();
     }
@@ -98,7 +102,9 @@ public partial class LoyaltyView : UserControl
         [
             (BtnTierAll, "Tất cả"),
             (BtnTierDiamond, "Kim Cương"),
-            (BtnTierGold, "Hạng Vàng")
+            (BtnTierGold, "Hạng Vàng"),
+            (BtnTierSilver, "Hạng Bạc"),
+            (BtnTierMember, "Thành viên")
         ];
 
         foreach (var (btn, tag) in pills)
@@ -434,6 +440,8 @@ public partial class LoyaltyView : UserControl
     private void OnTierAllClick(object? sender, RoutedEventArgs e) => SetTierFilter("Tất cả");
     private void OnTierDiamondClick(object? sender, RoutedEventArgs e) => SetTierFilter("Kim Cương");
     private void OnTierGoldClick(object? sender, RoutedEventArgs e) => SetTierFilter("Hạng Vàng");
+    private void OnTierSilverClick(object? sender, RoutedEventArgs e) => SetTierFilter("Hạng Bạc");
+    private void OnTierMemberClick(object? sender, RoutedEventArgs e) => SetTierFilter("Thành viên");
 
     private void SetTierFilter(string tier)
     {

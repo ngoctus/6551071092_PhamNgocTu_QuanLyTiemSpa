@@ -333,6 +333,12 @@ public class SpaRepository
         if (string.IsNullOrWhiteSpace(staff.FullName))
             return (false, "Họ tên nhân viên không được để trống.");
 
+        if (actor?.Role is not (UserRole.Receptionist or UserRole.Technician) &&
+            !string.IsNullOrWhiteSpace(staff.Phone) && !IsValidPhone(staff.Phone))
+        {
+            return (false, "Số điện thoại nhân viên không hợp lệ (cần 9–12 chữ số).");
+        }
+
         using var conn = OpenConnection();
         using var cmd = conn.CreateCommand();
 
@@ -449,6 +455,9 @@ public class SpaRepository
 
         if (string.IsNullOrWhiteSpace(customer.FullName) || string.IsNullOrWhiteSpace(customer.Phone))
             return (false, "Vui lòng nhập đầy đủ tên và số điện thoại khách hàng.");
+
+        if (!IsValidPhone(customer.Phone))
+            return (false, "Số điện thoại khách hàng không hợp lệ (cần 9–12 chữ số).");
 
         using var conn = OpenConnection();
         try
@@ -1180,6 +1189,13 @@ public class SpaRepository
             IsActive = reader.GetInt32(6) == 1,
             CreatedAt = ParseDate(reader.GetString(7))
         };
+    }
+
+    private static bool IsValidPhone(string phone)
+    {
+        var digits = new string(phone.Where(char.IsDigit).ToArray());
+        var allowedOnly = phone.All(c => char.IsDigit(c) || c is ' ' or '-' or '.' or '+');
+        return allowedOnly && digits.Length is >= 9 and <= 12;
     }
 
     private static DateTime ParseDate(string iso)

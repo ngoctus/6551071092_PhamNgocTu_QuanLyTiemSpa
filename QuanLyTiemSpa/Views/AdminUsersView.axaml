@@ -119,7 +119,7 @@
                                 <TextBlock Text="THÔNG TIN CƠ SỞ DỮ LIỆU" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
                                 <TextBlock Text="SQLite Embedded · Data/auraspa.db" FontSize="12" FontWeight="SemiBold" Foreground="#1F1D1B" />
                                 <TextBlock x:Name="TxtDbPath" FontSize="11" Foreground="#6B655E" TextWrapping="Wrap" />
-                                <Button Classes="secondary" Content="Khôi phục dữ liệu mẫu" Padding="12,7" FontSize="11" HorizontalAlignment="Left" Click="OnResetSampleDataClick" />
+                                <Button x:Name="BtnResetSampleData" Classes="secondary" Content="Khôi phục dữ liệu mẫu" Padding="12,7" FontSize="11" HorizontalAlignment="Left" Click="OnResetSampleDataClick" />
                             </StackPanel>
                         </Border>
                     </StackPanel>

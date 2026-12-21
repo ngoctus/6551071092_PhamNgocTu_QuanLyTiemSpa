@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using QuanLyTiemSpa.Data;
 using QuanLyTiemSpa.Models;
 
@@ -45,6 +46,8 @@ public partial class AppointmentsView : UserControl
     private bool _sortAscending = true;
     private bool _suppressRewardEvent;
     private bool _isWalkInGuest;
+    private bool _confirmCancelArmed;
+    private DispatcherTimer? _confirmCancelTimer;
     private readonly List<DraftLine> _draftItems = [];
 
     public event Action? DataChanged;
@@ -512,6 +515,16 @@ public partial class AppointmentsView : UserControl
         BtnCompleteAppointment.Content = isCancelled ? "Lịch hẹn đã hủy" : (isCompleted ? "✓ Đã hoàn thành" : "Hoàn thành dịch vụ");
 
         BtnCancelAppointment.IsVisible = AppSession.IsManager && !appt.IsPaid && !isCompleted && !isCancelled;
+        ResetCancelConfirm();
+    }
+
+    private void ResetCancelConfirm()
+    {
+        _confirmCancelArmed = false;
+        _confirmCancelTimer?.Stop();
+        BtnCancelAppointment.Content = "Hủy lịch hẹn";
+        BtnCancelAppointment.Background = Brush.Parse("#FBECEB");
+        BtnCancelAppointment.Foreground = Brush.Parse("#B9382C");
     }
 
     private void UpdateCheckoutTotalsPreview()
@@ -613,6 +626,20 @@ public partial class AppointmentsView : UserControl
     {
         if (_selectedAppointment == null) return;
 
+        if (!_confirmCancelArmed)
+        {
+            _confirmCancelArmed = true;
+            BtnCancelAppointment.Content = "Bấm lần nữa để xác nhận hủy";
+            BtnCancelAppointment.Background = Brush.Parse("#B9382C");
+            BtnCancelAppointment.Foreground = Brush.Parse("#FAF7F2");
+            _confirmCancelTimer?.Stop();
+            _confirmCancelTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+            _confirmCancelTimer.Tick += (_, _) => ResetCancelConfirm();
+            _confirmCancelTimer.Start();
+            return;
+        }
+
+        ResetCancelConfirm();
         var (success, message) = _repo.CancelAppointment(_selectedAppointment.Id, AppSession.CurrentUser);
         ShowCheckoutStatus(success, message);
         if (success)

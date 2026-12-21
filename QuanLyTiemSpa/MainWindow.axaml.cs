@@ -209,6 +209,7 @@ public partial class MainWindow : Window
         if (_adminUsersView == null)
         {
             _adminUsersView = new AdminUsersView();
+            _adminUsersView.DataChanged += SyncAllViews;
             _adminUsersView.NotifyToast += ShowToast;
         }
         MainContent.Content = _adminUsersView;

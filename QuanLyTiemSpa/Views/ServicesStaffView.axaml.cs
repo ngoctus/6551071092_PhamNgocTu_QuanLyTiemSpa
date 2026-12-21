@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using QuanLyTiemSpa.Data;
 using QuanLyTiemSpa.Models;
 
@@ -28,6 +29,10 @@ public partial class ServicesStaffView : UserControl
     private bool _staffSortAsc = true;
     private int _editingServiceId;
     private int _editingStaffId;
+    private bool _confirmDeleteServiceArmed;
+    private DispatcherTimer? _confirmDeleteServiceTimer;
+    private bool _confirmDeleteStaffArmed;
+    private DispatcherTimer? _confirmDeleteStaffTimer;
 
     public event Action? DataChanged;
     public event Action<bool, string>? NotifyToast;
@@ -270,6 +275,7 @@ public partial class ServicesStaffView : UserControl
         TxtServicePrice.Text = svc.Price.ToString("0", CultureInfo.InvariantCulture);
         TxtServiceCommission.Text = svc.CommissionPercent.ToString("0.##", CultureInfo.InvariantCulture);
         BtnDeleteService.IsEnabled = true;
+        ResetDeleteServiceConfirm();
     }
 
     private void OnNewServiceClick(object? sender, RoutedEventArgs e)
@@ -282,7 +288,26 @@ public partial class ServicesStaffView : UserControl
         TxtServicePrice.Text = string.Empty;
         TxtServiceCommission.Text = "15";
         BtnDeleteService.IsEnabled = false;
+        ResetDeleteServiceConfirm();
         ServiceStatusBanner.IsVisible = false;
+    }
+
+    private void ResetDeleteServiceConfirm()
+    {
+        _confirmDeleteServiceArmed = false;
+        _confirmDeleteServiceTimer?.Stop();
+        BtnDeleteService.Content = "Xóa dịch vụ";
+        BtnDeleteService.Background = Brush.Parse("#FBECEB");
+        BtnDeleteService.Foreground = Brush.Parse("#B9382C");
+    }
+
+    private void ResetDeleteStaffConfirm()
+    {
+        _confirmDeleteStaffArmed = false;
+        _confirmDeleteStaffTimer?.Stop();
+        BtnDeleteStaff.Content = "Xóa nhân viên";
+        BtnDeleteStaff.Background = Brush.Parse("#F3EDE4");
+        BtnDeleteStaff.Foreground = Brush.Parse("#B9382C");
     }
 
     private void OnSaveServiceClick(object? sender, RoutedEventArgs e)
@@ -318,6 +343,20 @@ public partial class ServicesStaffView : UserControl
     {
         if (_editingServiceId == 0) return;
 
+        if (!_confirmDeleteServiceArmed)
+        {
+            _confirmDeleteServiceArmed = true;
+            BtnDeleteService.Content = "Xác nhận xóa?";
+            BtnDeleteService.Background = Brush.Parse("#B9382C");
+            BtnDeleteService.Foreground = Brush.Parse("#FAF7F2");
+            _confirmDeleteServiceTimer?.Stop();
+            _confirmDeleteServiceTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+            _confirmDeleteServiceTimer.Tick += (_, _) => ResetDeleteServiceConfirm();
+            _confirmDeleteServiceTimer.Start();
+            return;
+        }
+
+        ResetDeleteServiceConfirm();
         var (success, message) = _repo.DeleteService(_editingServiceId, AppSession.CurrentUser);
         ShowServiceStatus(success, message);
         if (success)
@@ -476,6 +515,7 @@ public partial class ServicesStaffView : UserControl
         var isOwnProfile = AppSession.IsTechnician && st.Id == AppSession.CurrentUser?.StaffId;
         CardStaffCommissionDetail.IsVisible = AppSession.IsManager || isOwnProfile;
         BtnToggleStaffStatus.IsVisible = AppSession.IsManager || AppSession.IsReceptionist || isOwnProfile;
+        ResetDeleteStaffConfirm();
     }
 
     private void OnToggleStaffStatusClick(object? sender, RoutedEventArgs e)
@@ -547,6 +587,21 @@ public partial class ServicesStaffView : UserControl
     private void OnDeleteStaffClick(object? sender, RoutedEventArgs e)
     {
         if (_selectedStaff == null) return;
+
+        if (!_confirmDeleteStaffArmed)
+        {
+            _confirmDeleteStaffArmed = true;
+            BtnDeleteStaff.Content = "Xác nhận xóa?";
+            BtnDeleteStaff.Background = Brush.Parse("#B9382C");
+            BtnDeleteStaff.Foreground = Brush.Parse("#FAF7F2");
+            _confirmDeleteStaffTimer?.Stop();
+            _confirmDeleteStaffTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+            _confirmDeleteStaffTimer.Tick += (_, _) => ResetDeleteStaffConfirm();
+            _confirmDeleteStaffTimer.Start();
+            return;
+        }
+
+        ResetDeleteStaffConfirm();
         var (success, message) = _repo.DeleteStaff(_selectedStaff.Id, AppSession.CurrentUser);
         ShowStaffStatus(success, message);
         if (success)
