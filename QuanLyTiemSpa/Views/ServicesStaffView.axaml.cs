@@ -188,7 +188,24 @@ public partial class ServicesStaffView : UserControl
             _ => query
         };
 
-        foreach (var svc in query)
+        var serviceList = query.ToList();
+        if (serviceList.Count == 0)
+        {
+            ServicesListPanel.Children.Add(new Border
+            {
+                Padding = new Thickness(14),
+                Child = new TextBlock
+                {
+                    Text = "Không có dịch vụ nào khớp bộ lọc hiện tại.",
+                    FontSize = 12,
+                    Foreground = Brush.Parse("#9A9288"),
+                    HorizontalAlignment = HorizontalAlignment.Center
+                }
+            });
+            return;
+        }
+
+        foreach (var svc in serviceList)
         {
             var isSelected = _selectedService?.Id == svc.Id;
             var row = new Border
@@ -396,7 +413,24 @@ public partial class ServicesStaffView : UserControl
             _ => query
         };
 
-        foreach (var st in query)
+        var staffList = query.ToList();
+        if (staffList.Count == 0)
+        {
+            StaffListPanel.Children.Add(new Border
+            {
+                Padding = new Thickness(14),
+                Child = new TextBlock
+                {
+                    Text = "Không có nhân viên nào khớp từ khóa hiện tại.",
+                    FontSize = 12,
+                    Foreground = Brush.Parse("#9A9288"),
+                    HorizontalAlignment = HorizontalAlignment.Center
+                }
+            });
+            return;
+        }
+
+        foreach (var st in staffList)
         {
             var isSelected = _selectedStaff?.Id == st.Id;
             var row = new Border
@@ -453,6 +487,7 @@ public partial class ServicesStaffView : UserControl
             {
                 "Đang rảnh" => ("#EAF4EC", "#2E6F40"),
                 "Đang làm" => ("#FDF3E3", "#9A6B2F"),
+                "Nghỉ phép" => ("#FBECEB", "#B9382C"),
                 _ => ("#F7F3EC", "#6B655E")
             };
             var statusBadge = new Border
@@ -502,15 +537,26 @@ public partial class ServicesStaffView : UserControl
             TxtSelectedStaffSub.Text = "—";
             TxtSelectedStaffCount.Text = "0 lượt";
             TxtSelectedStaffCommission.Text = "0 ₫";
+            BtnToggleStaffStatus.IsVisible = false;
+            BtnEditStaff.IsEnabled = false;
+            BtnDeleteStaff.IsEnabled = false;
+            ResetDeleteStaffConfirm();
             return;
         }
+
+        BtnEditStaff.IsEnabled = true;
+        BtnDeleteStaff.IsEnabled = true;
 
         TxtStaffInitials.Text = st.Initials;
         TxtSelectedStaffName.Text = st.FullName;
         TxtSelectedStaffSub.Text = $"{st.Specialty} · SĐT: {st.Phone}";
         TxtSelectedStaffCount.Text = $"{st.ServiceCount} lượt";
         TxtSelectedStaffCommission.Text = st.FormattedCommission;
-        BtnToggleStaffStatus.Content = st.Status == "Đang rảnh" ? "Chuyển: Đang làm" : "Chuyển: Đang rảnh";
+        var isOnLeave = string.Equals(st.Status, "Nghỉ phép", StringComparison.OrdinalIgnoreCase);
+        BtnToggleStaffStatus.Content = isOnLeave
+            ? "Đang nghỉ phép"
+            : (st.Status == "Đang rảnh" ? "Chuyển: Đang làm" : "Chuyển: Đang rảnh");
+        BtnToggleStaffStatus.IsEnabled = !isOnLeave;
 
         var isOwnProfile = AppSession.IsTechnician && st.Id == AppSession.CurrentUser?.StaffId;
         CardStaffCommissionDetail.IsVisible = AppSession.IsManager || isOwnProfile;

@@ -90,7 +90,7 @@
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                             <StackPanel Grid.Column="0" Spacing="4">
                                 <TextBlock Text="Vai trò (Role)" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
-                                <ComboBox x:Name="CmbRole" HorizontalAlignment="Stretch" CornerRadius="10" />
+                                <ComboBox x:Name="CmbRole" HorizontalAlignment="Stretch" CornerRadius="10" SelectionChanged="OnRoleSelectionChanged" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Spacing="4">
                                 <TextBlock Text="Gắn nhân viên (nếu có)" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />

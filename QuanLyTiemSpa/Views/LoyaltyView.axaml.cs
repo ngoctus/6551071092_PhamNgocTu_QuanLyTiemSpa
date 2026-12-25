@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using QuanLyTiemSpa.Data;
 using QuanLyTiemSpa.Models;
 
@@ -22,6 +23,8 @@ public partial class LoyaltyView : UserControl
     private string _sortColumn = string.Empty;
     private bool _sortAscending = true;
     private int _editingCustomerId;
+    private bool _confirmDeleteCustomerArmed;
+    private DispatcherTimer? _confirmDeleteCustomerTimer;
 
     public event Action? DataChanged;
     public event Action<bool, string>? NotifyToast;
@@ -141,8 +144,8 @@ public partial class LoyaltyView : UserControl
             ("Name", false) => query.OrderByDescending(c => c.FullName),
             ("Phone", true) => query.OrderBy(c => c.Phone),
             ("Phone", false) => query.OrderByDescending(c => c.Phone),
-            ("Tier", true) => query.OrderBy(c => c.Tier),
-            ("Tier", false) => query.OrderByDescending(c => c.Tier),
+            ("Tier", true) => query.OrderBy(c => GetTierRank(c.Tier)).ThenBy(c => c.TotalSpent),
+            ("Tier", false) => query.OrderByDescending(c => GetTierRank(c.Tier)).ThenByDescending(c => c.TotalSpent),
             ("Points", true) => query.OrderBy(c => c.Points),
             ("Points", false) => query.OrderByDescending(c => c.Points),
             ("Spent", true) => query.OrderBy(c => c.TotalSpent),
@@ -277,6 +280,9 @@ public partial class LoyaltyView : UserControl
             TxtCardSpent.Text = "Tổng chi: 0 ₫";
             BtnRedeem500.IsEnabled = false;
             BtnRedeem1000.IsEnabled = false;
+            UnusedVouchersBox.IsVisible = false;
+            ManagerLoyaltyBox.IsVisible = false;
+            ResetDeleteCustomerConfirm();
             return;
         }
 
@@ -300,7 +306,11 @@ public partial class LoyaltyView : UserControl
             UnusedVouchersBox.IsVisible = false;
         }
 
-        var history = _repo.GetPointTransactions(customer.Id).Take(5).ToList();
+        ManagerLoyaltyBox.IsVisible = AppSession.IsManager;
+        ResetDeleteCustomerConfirm();
+
+        var allHistory = _repo.GetPointTransactions(customer.Id);
+        var history = allHistory.Take(8).ToList();
         if (history.Count == 0)
         {
             PointHistoryPanel.Children.Add(new TextBlock
@@ -345,13 +355,95 @@ public partial class LoyaltyView : UserControl
             row.Child = grid;
             PointHistoryPanel.Children.Add(row);
         }
+
+        if (allHistory.Count > history.Count)
+        {
+            PointHistoryPanel.Children.Add(new TextBlock
+            {
+                Text = $"Đang hiển thị {history.Count} / {allHistory.Count} giao dịch gần nhất.",
+                FontSize = 11,
+                FontStyle = FontStyle.Italic,
+                Foreground = Brush.Parse("#9A9288"),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(0, 2, 0, 0)
+            });
+        }
     }
 
     private void OnRedeem500Click(object? sender, RoutedEventArgs e)
         => RedeemPoints(500, 100_000m, "Voucher giảm trực tiếp 100.000 ₫");
 
     private void OnRedeem1000Click(object? sender, RoutedEventArgs e)
-        => RedeemPoints(1000, 350_000m, "Tặng 01 lượt Gội đầu dưỡng sinh");
+        => RedeemPoints(1000, 350_000m, "Voucher ưu đãi dịch vụ 350.000 ₫");
+
+    private void OnAdjustPointsClick(object? sender, RoutedEventArgs e)
+    {
+        if (_selectedCustomer == null) return;
+
+        var rawDelta = TxtAdjustPointsDelta.Text?.Trim().Replace(" ", "") ?? string.Empty;
+        if (!int.TryParse(rawDelta, out var delta) || delta == 0)
+        {
+            ShowLoyaltyStatus(false, "Vui lòng nhập số điểm điều chỉnh nguyên khác 0 (ví dụ: +100 hoặc -50).");
+            return;
+        }
+
+        var reason = TxtAdjustPointsReason.Text?.Trim() ?? string.Empty;
+        var (success, message) = _repo.AdjustCustomerPoints(_selectedCustomer.Id, delta, reason, AppSession.CurrentUser);
+        ShowLoyaltyStatus(success, message);
+        if (success)
+        {
+            TxtAdjustPointsDelta.Text = string.Empty;
+            TxtAdjustPointsReason.Text = string.Empty;
+            RefreshData(_selectedCustomer.Id);
+            DataChanged?.Invoke();
+        }
+    }
+
+    private void ResetDeleteCustomerConfirm()
+    {
+        _confirmDeleteCustomerArmed = false;
+        _confirmDeleteCustomerTimer?.Stop();
+        BtnDeleteCustomer.Content = "Xóa hội viên";
+        BtnDeleteCustomer.Background = Brush.Parse("#FBECEB");
+        BtnDeleteCustomer.Foreground = Brush.Parse("#B9382C");
+    }
+
+    private void OnDeleteCustomerClick(object? sender, RoutedEventArgs e)
+    {
+        if (_selectedCustomer == null) return;
+
+        if (!_confirmDeleteCustomerArmed)
+        {
+            _confirmDeleteCustomerArmed = true;
+            BtnDeleteCustomer.Content = "Bấm lần nữa để xác nhận xóa";
+            BtnDeleteCustomer.Background = Brush.Parse("#B9382C");
+            BtnDeleteCustomer.Foreground = Brush.Parse("#FAF7F2");
+            _confirmDeleteCustomerTimer?.Stop();
+            _confirmDeleteCustomerTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+            _confirmDeleteCustomerTimer.Tick += (_, _) => ResetDeleteCustomerConfirm();
+            _confirmDeleteCustomerTimer.Start();
+            return;
+        }
+
+        ResetDeleteCustomerConfirm();
+        var (success, message) = _repo.DeleteCustomer(_selectedCustomer.Id, AppSession.CurrentUser);
+        ShowLoyaltyStatus(success, message);
+        if (success)
+        {
+            _selectedCustomer = null;
+            RefreshData();
+            DataChanged?.Invoke();
+        }
+    }
+
+    private static int GetTierRank(string tier) => tier switch
+    {
+        "Thành viên" => 1,
+        "Hạng Bạc" => 2,
+        "Hạng Vàng" => 3,
+        "Kim Cương" => 4,
+        _ => 0
+    };
 
     private void RedeemPoints(int cost, decimal discountAmount, string rewardTitle)
     {

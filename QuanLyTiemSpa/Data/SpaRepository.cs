@@ -30,22 +30,46 @@ public class SpaRepository
     // =========================================================================
 
     public UserAccount? Authenticate(string username, string password)
+        => AuthenticateWithReason(username, password).User;
+
+    public (UserAccount? User, string? ErrorMessage) AuthenticateWithReason(string username, string password)
     {
         using var conn = OpenConnection();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-            SELECT Id, Username, PasswordHash, FullName, Role, StaffId, IsActive, CreatedAt
-            FROM Users
-            WHERE Username = @username AND IsActive = 1
+            SELECT u.Id, u.Username, u.PasswordHash, u.FullName, u.Role, u.StaffId, u.IsActive, u.CreatedAt,
+                   s.Status, s.IsActive
+            FROM Users u
+            LEFT JOIN Staff s ON s.Id = u.StaffId
+            WHERE u.Username = @username
             LIMIT 1;
             """;
         cmd.Parameters.AddWithValue("@username", username.Trim());
 
         using var reader = cmd.ExecuteReader();
-        if (!reader.Read()) return null;
+        if (!reader.Read())
+            return (null, "Sai tên đăng nhập hoặc mật khẩu.");
 
         var user = ReadUser(reader);
-        return PasswordHasher.Verify(password, user.PasswordHash) ? user : null;
+        if (!PasswordHasher.Verify(password, user.PasswordHash))
+            return (null, "Sai tên đăng nhập hoặc mật khẩu.");
+
+        if (!user.IsActive)
+            return (null, "Tài khoản đang bị khóa. Vui lòng liên hệ Admin IT hoặc Quản lý.");
+
+        if (user.Role == UserRole.Technician)
+        {
+            var staffStatus = reader.IsDBNull(8) ? null : reader.GetString(8);
+            var staffIsActive = !reader.IsDBNull(9) && reader.GetInt32(9) == 1;
+
+            if (!user.StaffId.HasValue || string.IsNullOrWhiteSpace(staffStatus) || !staffIsActive)
+                return (null, "Tài khoản KTV chưa gắn hồ sơ nhân viên đang hoạt động. Vui lòng liên hệ Admin IT.");
+
+            if (string.Equals(staffStatus, "Nghỉ phép", StringComparison.OrdinalIgnoreCase))
+                return (null, "Nhân viên đang ở trạng thái Nghỉ phép nên tạm chặn đăng nhập. Vui lòng liên hệ Quản lý / Admin.");
+        }
+
+        return (user, null);
     }
 
     public List<UserAccount> GetUsers(UserAccount? actor = null)
@@ -86,21 +110,48 @@ public class SpaRepository
                 return (false, "Quản lý tiệm chỉ được tạo hoặc chỉnh sửa tài khoản Lễ tân và Kỹ thuật viên.");
         }
 
+        if (user.Role == UserRole.Technician)
+        {
+            if (!user.StaffId.HasValue)
+                return (false, "Tài khoản Kỹ thuật viên bắt buộc phải gắn với một hồ sơ nhân viên.");
+        }
+        else
+        {
+            user.StaffId = null;
+        }
+
+        if (user.Id == 0)
+        {
+            if (string.IsNullOrWhiteSpace(plainPassword) || plainPassword.Length < 4)
+                return (false, "Mật khẩu tạo mới phải có ít nhất 4 ký tự.");
+        }
+        else if (!string.IsNullOrWhiteSpace(plainPassword) && plainPassword.Length < 4)
+        {
+            return (false, "Mật khẩu đặt lại phải có ít nhất 4 ký tự.");
+        }
+
         using var conn = OpenConnection();
         try
         {
+            if (user.Role == UserRole.Technician && user.StaffId.HasValue)
+            {
+                using var dupStaffCmd = conn.CreateCommand();
+                dupStaffCmd.CommandText = "SELECT COUNT(*) FROM Users WHERE StaffId = @staffId AND Id != @id;";
+                dupStaffCmd.Parameters.AddWithValue("@staffId", user.StaffId.Value);
+                dupStaffCmd.Parameters.AddWithValue("@id", user.Id);
+                if (Convert.ToInt32(dupStaffCmd.ExecuteScalar()) > 0)
+                    return (false, "Hồ sơ nhân viên này đã được gắn cho một tài khoản khác.");
+            }
+
             if (user.Id == 0)
             {
-                if (string.IsNullOrWhiteSpace(plainPassword) || plainPassword.Length < 4)
-                    return (false, "Mật khẩu tạo mới phải có ít nhất 4 ký tự.");
-
                 using var cmd = conn.CreateCommand();
                 cmd.CommandText = """
                     INSERT INTO Users (Username, PasswordHash, FullName, Role, StaffId, IsActive, CreatedAt)
                     VALUES (@username, @hash, @fullName, @role, @staffId, @isActive, @createdAt);
                     """;
                 cmd.Parameters.AddWithValue("@username", user.Username.Trim());
-                cmd.Parameters.AddWithValue("@hash", PasswordHasher.Hash(plainPassword));
+                cmd.Parameters.AddWithValue("@hash", PasswordHasher.Hash(plainPassword!));
                 cmd.Parameters.AddWithValue("@fullName", user.FullName.Trim());
                 cmd.Parameters.AddWithValue("@role", (int)user.Role);
                 cmd.Parameters.AddWithValue("@staffId", (object?)user.StaffId ?? DBNull.Value);
@@ -344,9 +395,24 @@ public class SpaRepository
 
         if (actor?.Role is UserRole.Receptionist or UserRole.Technician)
         {
+            using var currentStatusCmd = conn.CreateCommand();
+            currentStatusCmd.CommandText = "SELECT Status FROM Staff WHERE Id = @id;";
+            currentStatusCmd.Parameters.AddWithValue("@id", staff.Id);
+            var currentStatusObj = currentStatusCmd.ExecuteScalar();
+            if (currentStatusObj == null)
+                return (false, "Không tìm thấy hồ sơ nhân viên.");
+
+            var currentStatus = Convert.ToString(currentStatusObj) ?? string.Empty;
+            if (string.Equals(currentStatus, "Nghỉ phép", StringComparison.OrdinalIgnoreCase))
+                return (false, "Nhân viên đang nghỉ phép. Chỉ Quản lý tiệm mới được mở lại trạng thái làm việc.");
+
+            var targetStatus = staff.Status.Trim();
+            if (targetStatus is not ("Đang rảnh" or "Đang làm"))
+                return (false, "Bạn chỉ được chuyển trạng thái giữa Đang rảnh và Đang làm.");
+
             cmd.CommandText = "UPDATE Staff SET Status = @status WHERE Id = @id;";
             cmd.Parameters.AddWithValue("@id", staff.Id);
-            cmd.Parameters.AddWithValue("@status", staff.Status.Trim());
+            cmd.Parameters.AddWithValue("@status", targetStatus);
             cmd.ExecuteNonQuery();
             return (true, "Đã cập nhật trạng thái làm việc.");
         }
@@ -413,6 +479,7 @@ public class SpaRepository
         cmd.CommandText = """
             SELECT Id, FullName, Phone, Points, TotalSpent, Tier, CreatedAt
             FROM Customers
+            WHERE IsActive = 1
             ORDER BY TotalSpent DESC, Id ASC;
             """;
 
@@ -496,6 +563,89 @@ public class SpaRepository
         {
             return (false, "Số điện thoại này đã thuộc về một khách hàng khác.");
         }
+    }
+
+    public (bool Success, string Message) AdjustCustomerPoints(int customerId, int pointsDelta, string reason, UserAccount? actor = null)
+    {
+        if (actor != null && actor.Role != UserRole.Manager)
+            return (false, "Chỉ Quản lý tiệm mới có quyền điều chỉnh điểm thủ công.");
+
+        if (pointsDelta == 0)
+            return (false, "Số điểm điều chỉnh phải khác 0.");
+
+        if (string.IsNullOrWhiteSpace(reason))
+            return (false, "Vui lòng nhập lý do điều chỉnh điểm.");
+
+        using var conn = OpenConnection();
+        using var tx = conn.BeginTransaction();
+
+        using var checkCmd = conn.CreateCommand();
+        checkCmd.Transaction = tx;
+        checkCmd.CommandText = "SELECT Points, FullName FROM Customers WHERE Id = @cid AND IsActive = 1;";
+        checkCmd.Parameters.AddWithValue("@cid", customerId);
+
+        int currentPoints;
+        string fullName;
+        using (var reader = checkCmd.ExecuteReader())
+        {
+            if (!reader.Read())
+                return (false, "Không tìm thấy hội viên đang hoạt động.");
+
+            currentPoints = reader.GetInt32(0);
+            fullName = reader.GetString(1);
+        }
+
+        if (currentPoints + pointsDelta < 0)
+            return (false, $"Không thể trừ {Math.Abs(pointsDelta)} điểm vì hội viên chỉ còn {currentPoints} điểm.");
+
+        using var updateCmd = conn.CreateCommand();
+        updateCmd.Transaction = tx;
+        updateCmd.CommandText = "UPDATE Customers SET Points = Points + @delta WHERE Id = @cid;";
+        updateCmd.Parameters.AddWithValue("@delta", pointsDelta);
+        updateCmd.Parameters.AddWithValue("@cid", customerId);
+        updateCmd.ExecuteNonQuery();
+
+        var now = DateTime.Now.ToString("O");
+        using var logCmd = conn.CreateCommand();
+        logCmd.Transaction = tx;
+        logCmd.CommandText = """
+            INSERT INTO PointTransactions (CustomerId, AppointmentId, Description, PointsDelta, CreatedAt)
+            VALUES (@cid, NULL, @desc, @delta, @now);
+            """;
+        logCmd.Parameters.AddWithValue("@cid", customerId);
+        logCmd.Parameters.AddWithValue("@desc", $"Điều chỉnh thủ công: {reason.Trim()}");
+        logCmd.Parameters.AddWithValue("@delta", pointsDelta);
+        logCmd.Parameters.AddWithValue("@now", now);
+        logCmd.ExecuteNonQuery();
+
+        tx.Commit();
+        var sign = pointsDelta > 0 ? $"+{pointsDelta}" : pointsDelta.ToString();
+        return (true, $"Đã điều chỉnh {sign} điểm cho {fullName} (còn {currentPoints + pointsDelta} điểm).");
+    }
+
+    public (bool Success, string Message) DeleteCustomer(int customerId, UserAccount? actor = null)
+    {
+        if (actor != null && actor.Role != UserRole.Manager)
+            return (false, "Chỉ Quản lý tiệm mới có quyền xóa hội viên.");
+
+        using var conn = OpenConnection();
+        using var checkCmd = conn.CreateCommand();
+        checkCmd.CommandText = "SELECT COUNT(*) FROM Appointments WHERE CustomerId = @id;";
+        checkCmd.Parameters.AddWithValue("@id", customerId);
+        var apptCount = Convert.ToInt32(checkCmd.ExecuteScalar());
+
+        using var cmd = conn.CreateCommand();
+        cmd.Parameters.AddWithValue("@id", customerId);
+        if (apptCount > 0)
+        {
+            cmd.CommandText = "UPDATE Customers SET IsActive = 0 WHERE Id = @id;";
+            cmd.ExecuteNonQuery();
+            return (true, "Đã xóa hội viên khỏi danh sách hoạt động (giữ nguyên lịch sử hóa đơn cũ).");
+        }
+
+        cmd.CommandText = "DELETE FROM Customers WHERE Id = @id;";
+        cmd.ExecuteNonQuery();
+        return (true, "Đã xóa hội viên khỏi hệ thống.");
     }
 
     public List<PointTransaction> GetPointTransactions(int customerId)
@@ -732,16 +882,26 @@ public class SpaRepository
         if (selectedItems.Count == 0)
             return (false, "Vui lòng chọn ít nhất 1 dịch vụ cho lịch hẹn.", 0);
 
+        if (!customerId.HasValue && !string.IsNullOrWhiteSpace(walkInPhone) && !IsValidPhone(walkInPhone))
+            return (false, "Số điện thoại khách vãng lai không hợp lệ (cần 9–12 chữ số).", 0);
+
         using var conn = OpenConnection();
         using var tx = conn.BeginTransaction();
 
         var services = GetServices().ToDictionary(s => s.Id);
+        var activeStaff = GetStaff().ToDictionary(s => s.Id);
         var details = new List<AppointmentDetail>();
 
         foreach (var (serviceId, staffId) in selectedItems)
         {
             if (!services.TryGetValue(serviceId, out var svc))
                 return (false, "Dịch vụ được chọn không tồn tại.", 0);
+
+            if (!activeStaff.TryGetValue(staffId, out var st))
+                return (false, "Kỹ thuật viên được chọn không tồn tại hoặc đã ngừng làm việc.", 0);
+
+            if (string.Equals(st.Status, "Nghỉ phép", StringComparison.OrdinalIgnoreCase))
+                return (false, $"KTV {st.FullName} đang nghỉ phép, không thể phân công lịch hẹn.", 0);
 
             var commissionAmount = Math.Round(svc.Price * svc.CommissionPercent / 100m, 0);
             details.Add(new AppointmentDetail
@@ -752,6 +912,61 @@ public class SpaRepository
                 CommissionPercent = svc.CommissionPercent,
                 CommissionAmount = commissionAmount
             });
+        }
+
+        // Kiểm tra trùng khoảng thời gian [start, start + duration) theo từng KTV trong ngày
+        var requestedByStaff = details
+            .GroupBy(d => d.StaffId)
+            .ToDictionary(g => g.Key, g => Math.Max(1, g.Sum(d => services[d.ServiceId].DurationMinutes)));
+
+        var existingIntervals = new Dictionary<(int ApptId, int StaffId), (string Code, DateTime Start, int Duration)>();
+        using (var conflictCmd = conn.CreateCommand())
+        {
+            conflictCmd.Transaction = tx;
+            conflictCmd.CommandText = """
+                SELECT a.Id, a.Code, a.ScheduledAt, d.StaffId, s.DurationMinutes
+                FROM Appointments a
+                INNER JOIN AppointmentDetails d ON d.AppointmentId = a.Id
+                INNER JOIN Services s ON s.Id = d.ServiceId
+                WHERE a.Status NOT IN ('Hoàn thành', 'Đã hủy');
+                """;
+            using var reader = conflictCmd.ExecuteReader();
+            while (reader.Read())
+            {
+                var apptId = reader.GetInt32(0);
+                var code = reader.GetString(1);
+                var start = ParseDate(reader.GetString(2));
+                if (start.Date != scheduledAt.Date) continue;
+
+                var stId = reader.GetInt32(3);
+                if (!requestedByStaff.ContainsKey(stId)) continue;
+
+                var dur = Math.Max(1, reader.GetInt32(4));
+                var key = (apptId, stId);
+                if (existingIntervals.TryGetValue(key, out var existing))
+                {
+                    existingIntervals[key] = (existing.Code, existing.Start, existing.Duration + dur);
+                }
+                else
+                {
+                    existingIntervals[key] = (code, start, dur);
+                }
+            }
+        }
+
+        foreach (var kv in existingIntervals)
+        {
+            var staffId = kv.Key.StaffId;
+            var newStart = scheduledAt;
+            var newEnd = scheduledAt.AddMinutes(requestedByStaff[staffId]);
+            var existStart = kv.Value.Start;
+            var existEnd = existStart.AddMinutes(Math.Max(1, kv.Value.Duration));
+
+            if (newStart < existEnd && existStart < newEnd)
+            {
+                var staffName = activeStaff[staffId].FullName;
+                return (false, $"KTV {staffName} đã có lịch {kv.Value.Code} ({existStart:HH:mm}–{existEnd:HH:mm}). Vui lòng chọn giờ hoặc KTV khác.", 0);
+            }
         }
 
         var subtotal = details.Sum(d => d.ServicePrice);
@@ -967,6 +1182,9 @@ public class SpaRepository
         var subtotal = details.Sum(d => d.Price);
         var totalCommission = details.Sum(d => d.Commission);
         var applyRewardPoints = customerId.HasValue && useRewardPoints;
+        if (customerId.HasValue && voucherId.HasValue && applyRewardPoints)
+            return (false, "Mỗi hóa đơn chỉ được áp dụng 1 ưu đãi (chọn Voucher hoặc đổi 500 điểm trực tiếp).");
+
         var usedPoints = 0;
         decimal discount = 0;
 

@@ -19,6 +19,7 @@ public partial class MainWindow : Window
     private readonly LoyaltyView _loyaltyView = new();
     private AdminUsersView? _adminUsersView;
     private DispatcherTimer? _toastTimer;
+    private bool _suppressSearchEvent;
 
     public MainWindow()
     {
@@ -74,6 +75,7 @@ public partial class MainWindow : Window
         _appointmentsView.RefreshData();
         _servicesStaffView.RefreshData();
         _loyaltyView.RefreshData();
+        _adminUsersView?.RefreshData();
     }
 
     private void ApplySessionHeader()
@@ -108,6 +110,7 @@ public partial class MainWindow : Window
 
     private void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
     {
+        if (_suppressSearchEvent) return;
         var keyword = TxtSearch.Text;
         if (MainContent.Content == _appointmentsView)
         {
@@ -159,6 +162,17 @@ public partial class MainWindow : Window
         Close();
     }
 
+    private void ClearSearchSafely()
+    {
+        _suppressSearchEvent = true;
+        TxtSearch.Text = string.Empty;
+        _suppressSearchEvent = false;
+        _appointmentsView.ApplySearch(string.Empty);
+        _servicesStaffView.ApplySearch(string.Empty);
+        _loyaltyView.ApplySearch(string.Empty);
+        _adminUsersView?.ApplySearch(string.Empty);
+    }
+
     private void ShowAppointments()
     {
         _appointmentsView.RefreshData();
@@ -169,7 +183,7 @@ public partial class MainWindow : Window
             : (AppSession.IsAdmin
                 ? "Chế độ chỉ xem danh sách lịch hẹn toàn hệ thống"
                 : "Điều phối lịch hẹn, chỉ định kỹ thuật viên và tính điểm – hoa hồng");
-        TxtSearch.Text = string.Empty;
+        ClearSearchSafely();
         TxtSearch.PlaceholderText = "Tìm tên khách, SĐT, mã lịch...";
         BtnPrimaryAction.Content = "+ Tạo lịch hẹn";
         BtnPrimaryAction.IsVisible = AppSession.IsManager || AppSession.IsReceptionist;
@@ -184,7 +198,7 @@ public partial class MainWindow : Window
         TxtPageSubtitle.Text = AppSession.IsManager
             ? "Thiết lập bảng giá, tỷ lệ % hoa hồng và theo dõi thu nhập nhân viên"
             : "Tra cứu bảng giá dịch vụ và điều phối ca làm việc nhân viên";
-        TxtSearch.Text = string.Empty;
+        ClearSearchSafely();
         TxtSearch.PlaceholderText = "Tìm tên dịch vụ, nhân viên...";
         BtnPrimaryAction.Content = "+ Thêm dịch vụ";
         BtnPrimaryAction.IsVisible = AppSession.IsManager;
@@ -197,7 +211,7 @@ public partial class MainWindow : Window
         MainContent.Content = _loyaltyView;
         TxtPageTitle.Text = "Khách hàng thân thiết";
         TxtPageSubtitle.Text = "Theo dõi hạng thành viên, điểm tích lũy và lịch sử quy đổi ưu đãi";
-        TxtSearch.Text = string.Empty;
+        ClearSearchSafely();
         TxtSearch.PlaceholderText = "Tìm tên hội viên, số điện thoại...";
         BtnPrimaryAction.Content = "+ Thêm khách hàng";
         BtnPrimaryAction.IsVisible = AppSession.IsManager || AppSession.IsReceptionist;
@@ -212,10 +226,14 @@ public partial class MainWindow : Window
             _adminUsersView.DataChanged += SyncAllViews;
             _adminUsersView.NotifyToast += ShowToast;
         }
+        else
+        {
+            _adminUsersView.RefreshData();
+        }
         MainContent.Content = _adminUsersView;
         TxtPageTitle.Text = "Quản trị tài khoản & Hệ thống";
         TxtPageSubtitle.Text = "Cấp tài khoản đăng nhập nội bộ, phân vai trò và kiểm tra cơ sở dữ liệu";
-        TxtSearch.Text = string.Empty;
+        ClearSearchSafely();
         TxtSearch.PlaceholderText = "Tìm username, họ tên, vai trò...";
         BtnPrimaryAction.Content = "+ Tạo tài khoản";
         BtnPrimaryAction.IsVisible = AppSession.CanManageAccounts;

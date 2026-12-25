@@ -54,10 +54,10 @@ public partial class LoginWindow : Window
             return;
         }
 
-        var user = _repo.Authenticate(username, password);
+        var (user, errorMessage) = _repo.AuthenticateWithReason(username, password);
         if (user == null)
         {
-            ShowError("Sai tên đăng nhập, mật khẩu hoặc tài khoản đang bị khóa.");
+            ShowError(errorMessage ?? "Sai tên đăng nhập, mật khẩu hoặc tài khoản đang bị khóa.");
             return;
         }
 

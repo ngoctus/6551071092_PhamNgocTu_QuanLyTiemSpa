@@ -37,6 +37,7 @@ public static class DatabaseInitializer
         CreateSchema(conn);
         MigrateAppointmentsWalkIn(conn);
         MigrateLegacyRoles(conn);
+        MigrateCustomersIsActive(conn);
         SeedIfEmpty(conn);
         SeedSampleVouchersIfEmpty(conn);
     }
@@ -83,7 +84,7 @@ public static class DatabaseInitializer
             FROM Customers WHERE Id = 1;
 
             INSERT INTO CustomerVouchers (CustomerId, Title, DiscountAmount, PointsCost, IsUsed, CreatedAt)
-            SELECT Id, 'Tặng 01 lượt Gội đầu dưỡng sinh', 350000, 1000, 0, @now
+            SELECT Id, 'Voucher ưu đãi dịch vụ 350.000 ₫', 350000, 1000, 0, @now
             FROM Customers WHERE Id = 2;
             """;
         cmd.Parameters.AddWithValue("@now", now);
@@ -164,6 +165,30 @@ public static class DatabaseInitializer
         cmd.ExecuteNonQuery();
     }
 
+    private static void MigrateCustomersIsActive(SqliteConnection conn)
+    {
+        var hasIsActive = false;
+        using (var infoCmd = conn.CreateCommand())
+        {
+            infoCmd.CommandText = "PRAGMA table_info(Customers);";
+            using var reader = infoCmd.ExecuteReader();
+            while (reader.Read())
+            {
+                if (string.Equals(reader.GetString(1), "IsActive", StringComparison.OrdinalIgnoreCase))
+                {
+                    hasIsActive = true;
+                    break;
+                }
+            }
+        }
+
+        if (hasIsActive) return;
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "ALTER TABLE Customers ADD COLUMN IsActive INTEGER NOT NULL DEFAULT 1;";
+        cmd.ExecuteNonQuery();
+    }
+
     private static void CreateSchema(SqliteConnection conn)
     {
         using var cmd = conn.CreateCommand();
@@ -207,6 +232,7 @@ public static class DatabaseInitializer
                 Points INTEGER NOT NULL DEFAULT 0,
                 TotalSpent REAL NOT NULL DEFAULT 0,
                 Tier TEXT NOT NULL DEFAULT 'Thành viên',
+                IsActive INTEGER NOT NULL DEFAULT 1,
                 CreatedAt TEXT NOT NULL
             );
 

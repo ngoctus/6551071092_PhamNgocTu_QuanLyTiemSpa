@@ -69,9 +69,25 @@ public partial class AdminUsersView : UserControl
             CmbRole.SelectedItem = roles.FirstOrDefault(r => r.Role == UserRole.Receptionist) ?? roles[0];
         }
         CmbStaff.SelectedIndex = 0;
+        UpdateStaffPickerForRole();
         ChkIsActive.IsChecked = true;
         HideStatus();
         RenderUsersList();
+    }
+
+    private void UpdateStaffPickerForRole()
+    {
+        var isTech = (CmbRole.SelectedItem as RoleOption)?.Role == UserRole.Technician;
+        CmbStaff.IsEnabled = isTech;
+        if (!isTech && CmbStaff.ItemsSource is List<StaffOption> staffList && staffList.Count > 0)
+        {
+            CmbStaff.SelectedIndex = 0;
+        }
+    }
+
+    private void OnRoleSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        UpdateStaffPickerForRole();
     }
 
     private void LoadDropdowns()
@@ -86,13 +102,22 @@ public partial class AdminUsersView : UserControl
         roleOptions.Add(new(UserRole.Technician, "Kỹ thuật viên"));
         CmbRole.ItemsSource = roleOptions;
 
-        var staffOptions = new List<StaffOption> { new(null, "— Không gắn nhân viên —") };
-        staffOptions.AddRange(_repo.GetStaff().Select(s => new StaffOption(s.Id, s.FullName)));
-        CmbStaff.ItemsSource = staffOptions;
+        ReloadStaffDropdown();
     }
 
-    private void RefreshData()
+    private void ReloadStaffDropdown(int? preserveStaffId = null)
     {
+        var selectedStaffId = preserveStaffId ?? (CmbStaff.SelectedItem as StaffOption)?.StaffId;
+        var staffOptions = new List<StaffOption> { new(null, "— Chọn nhân viên (bắt buộc với KTV) —") };
+        staffOptions.AddRange(_repo.GetStaff().Select(s => new StaffOption(s.Id, s.Status == "Nghỉ phép" ? $"{s.FullName} (Nghỉ phép)" : s.FullName)));
+        CmbStaff.ItemsSource = staffOptions;
+        CmbStaff.SelectedItem = staffOptions.FirstOrDefault(s => s.StaffId == selectedStaffId) ?? staffOptions[0];
+        UpdateStaffPickerForRole();
+    }
+
+    public void RefreshData()
+    {
+        ReloadStaffDropdown();
         _allUsers = _repo.GetUsers(AppSession.CurrentUser);
 
         var activeCount = _allUsers.Count(u => u.IsActive);
@@ -130,6 +155,21 @@ public partial class AdminUsersView : UserControl
         };
 
         var filtered = query.ToList();
+        if (filtered.Count == 0)
+        {
+            UsersListPanel.Children.Add(new Border
+            {
+                Padding = new Thickness(16),
+                Child = new TextBlock
+                {
+                    Text = "Không có tài khoản nào khớp từ khóa tìm kiếm.",
+                    FontSize = 12,
+                    Foreground = Brush.Parse("#9A9288"),
+                    HorizontalAlignment = HorizontalAlignment.Center
+                }
+            });
+            return;
+        }
 
         foreach (var user in filtered)
         {
@@ -241,6 +281,7 @@ public partial class AdminUsersView : UserControl
         {
             CmbStaff.SelectedItem = staffList.FirstOrDefault(s => s.StaffId == user.StaffId) ?? staffList[0];
         }
+        UpdateStaffPickerForRole();
 
         HideStatus();
         RenderUsersList();

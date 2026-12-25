@@ -40,18 +40,19 @@
                 <!-- Left Column: Danh sách lịch hẹn -->
                 <Border Grid.Column="0" Classes="card" Padding="20">
                     <StackPanel Spacing="14">
-                        <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="10">
                             <TextBlock Text="Danh sách lịch hẹn hôm nay"
                                        FontFamily="Georgia, Times New Roman, serif"
                                        FontSize="18" FontWeight="Bold" Foreground="#1F1D1B"
                                        VerticalAlignment="Center" />
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                                <Button x:Name="BtnFilterAll" CornerRadius="16" Padding="12,6" FontSize="11" Content="Tất cả (0)" Click="OnFilterAllClick" />
-                                <Button x:Name="BtnFilterPending" CornerRadius="16" Padding="12,6" FontSize="11" Content="Chờ (0)" Click="OnFilterPendingClick" />
-                                <Button x:Name="BtnFilterInProgress" CornerRadius="16" Padding="12,6" FontSize="11" Content="Đang làm (0)" Click="OnFilterInProgressClick" />
-                                <Button x:Name="BtnFilterDone" CornerRadius="16" Padding="12,6" FontSize="11" Content="Xong (0)" Click="OnFilterDoneClick" />
-                            </StackPanel>
-                        </Grid>
+                            <WrapPanel Orientation="Horizontal">
+                                <Button x:Name="BtnFilterAll" Margin="0,0,6,6" CornerRadius="16" Padding="11,5" FontSize="11" Content="Tất cả (0)" Click="OnFilterAllClick" />
+                                <Button x:Name="BtnFilterPending" Margin="0,0,6,6" CornerRadius="16" Padding="11,5" FontSize="11" Content="Chờ (0)" Click="OnFilterPendingClick" />
+                                <Button x:Name="BtnFilterInProgress" Margin="0,0,6,6" CornerRadius="16" Padding="11,5" FontSize="11" Content="Đang làm (0)" Click="OnFilterInProgressClick" />
+                                <Button x:Name="BtnFilterDone" Margin="0,0,6,6" CornerRadius="16" Padding="11,5" FontSize="11" Content="Xong (0)" Click="OnFilterDoneClick" />
+                                <Button x:Name="BtnFilterCancelled" Margin="0,0,0,6" CornerRadius="16" Padding="11,5" FontSize="11" Content="Hủy (0)" Click="OnFilterCancelledClick" />
+                            </WrapPanel>
+                        </StackPanel>
 
                         <!-- Table Header -->
                         <Border Classes="elevated" Padding="12,9">
@@ -129,7 +130,7 @@
                                         <TextBlock x:Name="TxtSubtotalAmount" Grid.Column="1" Text="0 ₫" FontSize="12" />
                                     </Grid>
                                     <Grid ColumnDefinitions="*,Auto">
-                                        <TextBlock Text="Giảm từ điểm thưởng" FontSize="12" Foreground="#6B655E" />
+                                        <TextBlock Text="Giảm giá ưu đãi" FontSize="12" Foreground="#6B655E" />
                                         <TextBlock x:Name="TxtDiscountSummary" Grid.Column="1" Text="0 ₫" FontSize="12" Foreground="#2E6F40" />
                                     </Grid>
                                     <Grid x:Name="RowCommissionSummary" ColumnDefinitions="*,Auto">

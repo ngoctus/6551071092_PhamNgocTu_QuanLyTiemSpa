@@ -40,18 +40,18 @@
                 <!-- Left Panel: Danh sách hội viên -->
                 <Border Grid.Column="0" Classes="card" Padding="20">
                     <StackPanel Spacing="14">
-                        <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="10">
                             <TextBlock Text="Danh sách hội viên &amp; Điểm tích lũy"
                                        FontFamily="Georgia, Times New Roman, serif"
                                        FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                                <Button x:Name="BtnTierAll" CornerRadius="14" Padding="10,5" FontSize="11" Content="Tất cả (0)" Click="OnTierAllClick" />
-                                <Button x:Name="BtnTierDiamond" CornerRadius="14" Padding="10,5" FontSize="11" Content="Kim Cương (0)" Click="OnTierDiamondClick" />
-                                <Button x:Name="BtnTierGold" CornerRadius="14" Padding="10,5" FontSize="11" Content="Vàng (0)" Click="OnTierGoldClick" />
-                                <Button x:Name="BtnTierSilver" CornerRadius="14" Padding="10,5" FontSize="11" Content="Bạc (0)" Click="OnTierSilverClick" />
-                                <Button x:Name="BtnTierMember" CornerRadius="14" Padding="10,5" FontSize="11" Content="Thành viên (0)" Click="OnTierMemberClick" />
-                            </StackPanel>
-                        </Grid>
+                            <WrapPanel Orientation="Horizontal">
+                                <Button x:Name="BtnTierAll" Margin="0,0,6,6" CornerRadius="14" Padding="10,5" FontSize="11" Content="Tất cả (0)" Click="OnTierAllClick" />
+                                <Button x:Name="BtnTierDiamond" Margin="0,0,6,6" CornerRadius="14" Padding="10,5" FontSize="11" Content="Kim Cương (0)" Click="OnTierDiamondClick" />
+                                <Button x:Name="BtnTierGold" Margin="0,0,6,6" CornerRadius="14" Padding="10,5" FontSize="11" Content="Vàng (0)" Click="OnTierGoldClick" />
+                                <Button x:Name="BtnTierSilver" Margin="0,0,6,6" CornerRadius="14" Padding="10,5" FontSize="11" Content="Bạc (0)" Click="OnTierSilverClick" />
+                                <Button x:Name="BtnTierMember" Margin="0,0,0,6" CornerRadius="14" Padding="10,5" FontSize="11" Content="Thành viên (0)" Click="OnTierMemberClick" />
+                            </WrapPanel>
+                        </StackPanel>
 
                         <Border Classes="elevated" Padding="12,9">
                             <Grid ColumnDefinitions="1.3*,1.1*,94,96,104">
@@ -106,8 +106,8 @@
                             <Border Classes="elevated" Padding="12">
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel Spacing="2">
-                                        <TextBlock Text="Tặng 01 lượt Gội đầu dưỡng sinh" FontSize="12" FontWeight="SemiBold" />
-                                        <TextBlock Text="Yêu cầu: 1.000 điểm tích lũy" FontSize="11" Foreground="#6B655E" />
+                                        <TextBlock Text="Voucher ưu đãi dịch vụ 350.000 ₫" FontSize="12" FontWeight="SemiBold" />
+                                        <TextBlock Text="Tương đương 01 lượt Gội đầu dưỡng sinh · 1.000 điểm" FontSize="11" Foreground="#6B655E" />
                                     </StackPanel>
                                     <Button x:Name="BtnRedeem1000" Grid.Column="1" Classes="primary" Content="Đổi ngay" Padding="12,6" FontSize="11" VerticalAlignment="Center" Click="OnRedeem1000Click" />
                                 </Grid>
@@ -126,6 +126,23 @@
 
                             <TextBlock Text="LỊCH SỬ TÍCH &amp; ĐỔI ĐIỂM" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
                             <StackPanel x:Name="PointHistoryPanel" Spacing="6" />
+
+                            <Border x:Name="ManagerLoyaltyBox" IsVisible="False" Classes="elevated" Padding="12">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="QUẢN LÝ ĐIỂM THỦ CÔNG &amp; HỘI VIÊN" FontSize="10" FontWeight="Bold" Foreground="#8C6239" />
+                                    <Grid ColumnDefinitions="110,*,Auto" ColumnSpacing="8">
+                                        <TextBox x:Name="TxtAdjustPointsDelta" Grid.Column="0" Classes="input" PlaceholderText="+100 / -50" />
+                                        <TextBox x:Name="TxtAdjustPointsReason" Grid.Column="1" Classes="input" PlaceholderText="Lý do điều chỉnh..." />
+                                        <Button x:Name="BtnApplyPointAdjust" Grid.Column="2" Classes="secondary" Content="Áp dụng" Padding="12,8" FontSize="12" Click="OnAdjustPointsClick" />
+                                    </Grid>
+                                    <Button x:Name="BtnDeleteCustomer"
+                                            Background="#FBECEB" Foreground="#B9382C"
+                                            CornerRadius="10" Padding="12,8" FontSize="12" FontWeight="SemiBold"
+                                            Content="Xóa hội viên"
+                                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                            Click="OnDeleteCustomerClick" />
+                                </StackPanel>
+                            </Border>
 
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                                 <Button Grid.Column="0" Classes="secondary" Content="+ Thêm khách hàng" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnAddCustomerClick" />

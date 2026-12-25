@@ -110,12 +110,16 @@ public partial class AppointmentsView : UserControl
         var pending = activeAppts.Count(a => a.Status == "Chờ phục vụ");
         var inProgress = activeAppts.Count(a => a.Status == "Đang làm");
         var done = activeAppts.Count(a => a.Status == "Hoàn thành");
+        var cancelled = _allAppointments.Count(a => a.Status == "Đã hủy");
         var paidAppts = activeAppts.Where(a => a.IsPaid).ToList();
         var revenue = paidAppts.Sum(a => a.TotalAmount);
+        var paidCommission = paidAppts.Sum(a => a.TotalCommission);
         var totalCommission = activeAppts.Sum(a => a.TotalCommission);
 
         TxtKpiTotal.Text = $"{total} lượt";
-        TxtKpiTotalSub.Text = $"{pending} chờ · {done} hoàn thành";
+        TxtKpiTotalSub.Text = cancelled > 0
+            ? $"{pending} chờ · {done} xong · {cancelled} hủy"
+            : $"{pending} chờ · {done} hoàn thành";
         TxtKpiInProgress.Text = $"{inProgress} khách";
         TxtKpiInProgressSub.Text = $"{done} lượt đã xong trong ngày";
 
@@ -134,6 +138,18 @@ public partial class AppointmentsView : UserControl
             TxtKpiCard4Value.Text = $"{done} / {total} lượt";
             TxtKpiCard4Sub.Text = $"{pending + inProgress} lịch chưa xong";
         }
+        else if (AppSession.IsAdmin)
+        {
+            var memberCount = activeAppts.Count(a => a.IsMember);
+            var walkInCount = total - memberCount;
+            TxtKpiRevenueLabel.Text = "HỘI VIÊN / VÃNG LAI";
+            TxtKpiRevenue.Text = $"{memberCount} / {walkInCount}";
+            TxtKpiRevenueSub.Text = "Ẩn doanh thu theo phân quyền IT";
+
+            TxtKpiCard4Label.Text = "HÓA ĐƠN ĐÃ THU";
+            TxtKpiCard4Value.Text = $"{paidAppts.Count} / {total} đơn";
+            TxtKpiCard4Sub.Text = $"{total - paidAppts.Count} đơn chờ thanh toán";
+        }
         else
         {
             TxtKpiRevenueLabel.Text = "DOANH THU ĐÃ THU";
@@ -142,9 +158,9 @@ public partial class AppointmentsView : UserControl
 
             if (AppSession.IsManager)
             {
-                TxtKpiCard4Label.Text = "HOA HỒNG THỢ HÔM NAY";
-                TxtKpiCard4Value.Text = FormatMoney(totalCommission);
-                TxtKpiCard4Sub.Text = "Tự động tính theo dịch vụ";
+                TxtKpiCard4Label.Text = "HOA HỒNG ĐÃ CHỐT";
+                TxtKpiCard4Value.Text = FormatMoney(paidCommission);
+                TxtKpiCard4Sub.Text = $"Dự kiến cả ngày: {FormatMoney(totalCommission)}";
             }
             else
             {
@@ -158,6 +174,7 @@ public partial class AppointmentsView : UserControl
         BtnFilterPending.Content = $"Chờ ({pending})";
         BtnFilterInProgress.Content = $"Đang làm ({inProgress})";
         BtnFilterDone.Content = $"Xong ({done})";
+        BtnFilterCancelled.Content = $"Hủy ({cancelled})";
 
         UpdateFilterPillStyles();
     }
@@ -169,7 +186,8 @@ public partial class AppointmentsView : UserControl
             (BtnFilterAll, "Tất cả"),
             (BtnFilterPending, "Chờ phục vụ"),
             (BtnFilterInProgress, "Đang làm"),
-            (BtnFilterDone, "Hoàn thành")
+            (BtnFilterDone, "Hoàn thành"),
+            (BtnFilterCancelled, "Đã hủy")
         ];
 
         foreach (var (btn, tag) in pills)
@@ -497,7 +515,7 @@ public partial class AppointmentsView : UserControl
         else
         {
             BtnCheckout.IsEnabled = canCheckout;
-            BtnCheckout.Content = "Thanh toán";
+            BtnCheckout.Content = appt.Status == "Chờ phục vụ" ? "Thanh toán trước" : "Thanh toán";
             BtnCheckout.Background = Brush.Parse("#F3EDE4");
             BtnCheckout.Foreground = Brush.Parse("#1F1D1B");
         }
@@ -508,7 +526,7 @@ public partial class AppointmentsView : UserControl
             ? "Đã hủy"
             : (isCompleted
                 ? "Đã xong"
-                : (appt.Status == "Chờ phục vụ" ? "Đang làm" : "Chờ phục vụ"));
+                : (appt.Status == "Chờ phục vụ" ? "Bắt đầu làm" : "Quay lại chờ"));
 
         BtnCompleteAppointment.IsVisible = canCheckout;
         BtnCompleteAppointment.IsEnabled = canCheckout && !isCompleted && !isCancelled;
@@ -575,23 +593,35 @@ public partial class AppointmentsView : UserControl
         }
         else if (appt.CustomerPoints < SpaRepository.RedeemPointsRequired)
         {
-            TxtPointsPreview.Text = $"Khách hiện có {appt.CustomerPoints} điểm (cần 500 điểm để đổi). Thanh toán sẽ cộng +{earnedPoints} điểm.";
+            TxtPointsPreview.Text = $"Có {appt.CustomerPoints} điểm (cần 500 để đổi trực tiếp). Điểm mới tính trên tiền sau giảm: +{earnedPoints} điểm.";
         }
         else
         {
-            TxtPointsPreview.Text = $"Sau thanh toán: +{earnedPoints} điểm mới (còn {projectedBalance:N0} điểm)".Replace(',', '.');
+            TxtPointsPreview.Text = $"Tối đa 1 ưu đãi/hóa đơn · Điểm mới tính trên tiền sau giảm: +{earnedPoints} điểm (còn {projectedBalance:N0} điểm)".Replace(',', '.');
         }
     }
 
     private void OnUseRewardPointsChanged(object? sender, RoutedEventArgs e)
     {
         if (_suppressRewardEvent) return;
+        if (ChkUseRewardPoints.IsChecked == true && CmbAvailableVoucher.SelectedIndex > 0)
+        {
+            _suppressRewardEvent = true;
+            CmbAvailableVoucher.SelectedIndex = 0;
+            _suppressRewardEvent = false;
+        }
         UpdateCheckoutTotalsPreview();
     }
 
     private void OnVoucherSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (_suppressRewardEvent) return;
+        if (CmbAvailableVoucher.SelectedIndex > 0 && ChkUseRewardPoints.IsChecked == true)
+        {
+            _suppressRewardEvent = true;
+            ChkUseRewardPoints.IsChecked = false;
+            _suppressRewardEvent = false;
+        }
         UpdateCheckoutTotalsPreview();
     }
 
@@ -693,9 +723,10 @@ public partial class AppointmentsView : UserControl
         CmbNewService.ItemsSource = services.Select(s => new ServiceOption(s)).ToList();
         if (services.Count > 0) CmbNewService.SelectedIndex = 0;
 
-        var staff = _repo.GetStaff();
+        var staff = _repo.GetStaff().Where(st => !string.Equals(st.Status, "Nghỉ phép", StringComparison.OrdinalIgnoreCase)).ToList();
         CmbNewStaff.ItemsSource = staff.Select(st => new StaffOption(st)).ToList();
         if (staff.Count > 0) CmbNewStaff.SelectedIndex = 0;
+        else ShowCreateStatus(false, "Hiện không có KTV đang làm việc (tất cả đang nghỉ phép).");
     }
 
     private void OnSelectMemberModeClick(object? sender, RoutedEventArgs e) => SetGuestType(isWalkIn: false);
@@ -916,6 +947,7 @@ public partial class AppointmentsView : UserControl
     private void OnFilterPendingClick(object? sender, RoutedEventArgs e) => SetFilter("Chờ phục vụ");
     private void OnFilterInProgressClick(object? sender, RoutedEventArgs e) => SetFilter("Đang làm");
     private void OnFilterDoneClick(object? sender, RoutedEventArgs e) => SetFilter("Hoàn thành");
+    private void OnFilterCancelledClick(object? sender, RoutedEventArgs e) => SetFilter("Đã hủy");
 
     private void SetFilter(string filter)
     {
