@@ -9,7 +9,7 @@
                     <StackPanel Spacing="4">
                         <TextBlock Text="TỔNG KHÁCH HÀNG" FontSize="11" FontWeight="SemiBold" Foreground="#6B655E" />
                         <TextBlock x:Name="TxtKpiTotalCustomers" Text="0 hội viên" FontFamily="Georgia, Times New Roman, serif" FontSize="22" FontWeight="Bold" />
-                        <TextBlock Text="Lưu trữ đồng bộ SQLite" FontSize="11" Foreground="#8C6D46" />
+                        <TextBlock Text="Hội viên chương trình Aura Privé" FontSize="11" Foreground="#8C6D46" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="1" Classes="card" Padding="16,14">

@@ -49,45 +49,10 @@
                                FontSize="13" LineHeight="20" Foreground="#C4BCB2" />
                 </StackPanel>
 
-                <!-- Quick Demo Account Switcher -->
-                <StackPanel Grid.Row="2" Spacing="8">
-                    <TextBlock Text="ĐIỀN NHANH TÀI KHOẢN MẪU (MK: 123456)"
-                               FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
-                    <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="6">
-                        <Button Grid.Column="0"
-                                Background="#2C2926" Foreground="#FAF7F2"
-                                BorderBrush="#46403A" BorderThickness="1"
-                                CornerRadius="8" Padding="6,7"
-                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                FontSize="11" FontWeight="SemiBold"
-                                Content="Admin"
-                                Click="OnFillAdminClick" />
-                        <Button Grid.Column="1"
-                                Background="#2C2926" Foreground="#FAF7F2"
-                                BorderBrush="#46403A" BorderThickness="1"
-                                CornerRadius="8" Padding="6,7"
-                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                FontSize="11" FontWeight="SemiBold"
-                                Content="Quản lý"
-                                Click="OnFillManagerClick" />
-                        <Button Grid.Column="2"
-                                Background="#2C2926" Foreground="#FAF7F2"
-                                BorderBrush="#46403A" BorderThickness="1"
-                                CornerRadius="8" Padding="6,7"
-                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                FontSize="11" FontWeight="SemiBold"
-                                Content="Lễ tân"
-                                Click="OnFillReceptionistClick" />
-                        <Button Grid.Column="3"
-                                Background="#2C2926" Foreground="#FAF7F2"
-                                BorderBrush="#46403A" BorderThickness="1"
-                                CornerRadius="8" Padding="6,7"
-                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                FontSize="11" FontWeight="SemiBold"
-                                Content="KTV"
-                                Click="OnFillTechnicianClick" />
-                    </Grid>
-                </StackPanel>
+                <!-- Brand Footer -->
+                <TextBlock Grid.Row="2"
+                           Text="Aura Spa · Hệ thống vận hành nội bộ"
+                           FontSize="11" Foreground="#7A736A" />
             </Grid>
         </Border>
 
@@ -108,7 +73,7 @@
                             <TextBlock Text="TÊN ĐĂNG NHẬP" FontSize="10" FontWeight="Bold" Foreground="#9A9288" />
                             <TextBox x:Name="TxtUsername"
                                      Classes="input"
-                                     PlaceholderText="Ví dụ: admin, quanly, letan..."
+                                     PlaceholderText="Nhập tên đăng nhập..."
                                      KeyDown="OnInputKeyDown" />
                         </StackPanel>
 
@@ -142,15 +107,6 @@
                                 Padding="16,12"
                                 Click="OnLoginClick" />
                     </StackPanel>
-                </Border>
-
-                <Border Classes="elevated" Padding="14,11">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="Lưu trữ cục bộ: SQLite (Data/auraspa.db)"
-                                   FontSize="11" Foreground="#6B655E" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="4 vai trò: Admin · Quản lý · Lễ tân · KTV"
-                                   FontSize="11" FontWeight="SemiBold" Foreground="#8C6D46" VerticalAlignment="Center" />
-                    </Grid>
                 </Border>
             </StackPanel>
         </Border>

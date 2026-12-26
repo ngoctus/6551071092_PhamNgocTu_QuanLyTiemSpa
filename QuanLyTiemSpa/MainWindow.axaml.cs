@@ -223,7 +223,6 @@ public partial class MainWindow : Window
         if (_adminUsersView == null)
         {
             _adminUsersView = new AdminUsersView();
-            _adminUsersView.DataChanged += SyncAllViews;
             _adminUsersView.NotifyToast += ShowToast;
         }
         else
@@ -231,10 +230,10 @@ public partial class MainWindow : Window
             _adminUsersView.RefreshData();
         }
         MainContent.Content = _adminUsersView;
-        TxtPageTitle.Text = "Quản trị tài khoản & Hệ thống";
-        TxtPageSubtitle.Text = "Cấp tài khoản đăng nhập nội bộ, phân vai trò và kiểm tra cơ sở dữ liệu";
+        TxtPageTitle.Text = "Quản trị tài khoản";
+        TxtPageSubtitle.Text = "Cấp tài khoản đăng nhập nội bộ và phân quyền theo vai trò";
         ClearSearchSafely();
-        TxtSearch.PlaceholderText = "Tìm username, họ tên, vai trò...";
+        TxtSearch.PlaceholderText = "Tìm tên đăng nhập, họ tên, vai trò...";
         BtnPrimaryAction.Content = "+ Tạo tài khoản";
         BtnPrimaryAction.IsVisible = AppSession.CanManageAccounts;
         SetActiveNav(BtnNavAdminUsers);

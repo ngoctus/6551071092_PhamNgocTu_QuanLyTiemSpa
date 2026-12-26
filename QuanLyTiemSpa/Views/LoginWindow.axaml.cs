@@ -17,22 +17,6 @@ public partial class LoginWindow : Window
         Opened += (_, _) => TxtUsername.Focus();
     }
 
-    private void OnFillAdminClick(object? sender, RoutedEventArgs e) => FillCredentials("admin", "123456");
-
-    private void OnFillManagerClick(object? sender, RoutedEventArgs e) => FillCredentials("quanly", "123456");
-
-    private void OnFillReceptionistClick(object? sender, RoutedEventArgs e) => FillCredentials("letan", "123456");
-
-    private void OnFillTechnicianClick(object? sender, RoutedEventArgs e) => FillCredentials("ngoc.ktv", "123456");
-
-    private void FillCredentials(string username, string password)
-    {
-        TxtUsername.Text = username;
-        TxtPassword.Text = password;
-        ErrorBanner.IsVisible = false;
-        BtnLogin.Focus();
-    }
-
     private void OnInputKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter)

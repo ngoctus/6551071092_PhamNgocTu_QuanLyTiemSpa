@@ -7,7 +7,6 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Threading;
 using QuanLyTiemSpa.Data;
 using QuanLyTiemSpa.Models;
 
@@ -31,18 +30,13 @@ public partial class AdminUsersView : UserControl
     private string _searchKeyword = string.Empty;
     private string _sortColumn = string.Empty;
     private bool _sortAscending = true;
-    private bool _confirmResetArmed;
-    private DispatcherTimer? _confirmResetTimer;
 
-    public event Action? DataChanged;
     public event Action<bool, string>? NotifyToast;
 
     public AdminUsersView()
     {
         InitializeComponent();
         LoadDropdowns();
-        TxtDbPath.Text = DatabaseInitializer.DefaultDbPath;
-        DbInfoCard.IsVisible = AppSession.IsAdmin;
         RefreshData();
         StartNewUserForm();
     }
@@ -269,7 +263,7 @@ public partial class AdminUsersView : UserControl
         TxtFullName.Text = user.FullName;
         TxtPassword.Text = string.Empty;
         TxtPasswordLabel.Text = "Đặt lại mật khẩu mới (để trống nếu giữ nguyên)";
-        TxtPassword.PlaceholderText = "Nhập mật khẩu mới nếu cần reset...";
+        TxtPassword.PlaceholderText = "Nhập mật khẩu mới nếu muốn đổi...";
         ChkIsActive.IsChecked = user.IsActive;
 
         if (CmbRole.ItemsSource is List<RoleOption> roles)
@@ -288,39 +282,6 @@ public partial class AdminUsersView : UserControl
     }
 
     private void OnNewUserClick(object? sender, RoutedEventArgs e) => StartNewUserForm();
-
-    private void ResetSampleConfirm()
-    {
-        _confirmResetArmed = false;
-        _confirmResetTimer?.Stop();
-        BtnResetSampleData.Content = "Khôi phục dữ liệu mẫu";
-        BtnResetSampleData.Background = Brush.Parse("#F3EDE4");
-        BtnResetSampleData.Foreground = Brush.Parse("#1F1D1B");
-    }
-
-    private void OnResetSampleDataClick(object? sender, RoutedEventArgs e)
-    {
-        if (!_confirmResetArmed)
-        {
-            _confirmResetArmed = true;
-            BtnResetSampleData.Content = "Bấm lần nữa để xác nhận khôi phục";
-            BtnResetSampleData.Background = Brush.Parse("#B9382C");
-            BtnResetSampleData.Foreground = Brush.Parse("#FAF7F2");
-            _confirmResetTimer?.Stop();
-            _confirmResetTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
-            _confirmResetTimer.Tick += (_, _) => ResetSampleConfirm();
-            _confirmResetTimer.Start();
-            return;
-        }
-
-        ResetSampleConfirm();
-        DatabaseInitializer.ResetToSampleData();
-        LoadDropdowns();
-        RefreshData();
-        StartNewUserForm();
-        DataChanged?.Invoke();
-        ShowStatus(true, "Đã khôi phục toàn bộ dữ liệu mẫu ban đầu (lịch hẹn, điểm, voucher, hoa hồng).");
-    }
 
     private void OnSaveUserClick(object? sender, RoutedEventArgs e)
     {
